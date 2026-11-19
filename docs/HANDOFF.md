@@ -117,6 +117,31 @@ from light. Then:
   and per-instance overrides in the scene.
 - The 2D renders clip 200-year crowns wider than the frame.
 
+### Candidate: measured reference trees from FOR-species20K
+
+FOR-species20K (Puliti et al. 2024, [arXiv 2408.06507](https://arxiv.org/abs/2408.06507);
+data on [Zenodo 13255198](https://zenodo.org/records/13255198), code at
+`github.com/stefp/FOR-species`) holds about 20,000 individually segmented tree point
+clouds of 33 species, mostly European, from terrestrial, mobile and drone laser
+scanning. Built for species classification, but usable here as measured reference
+trees in place of rules of thumb, which fits the user's preference for real data over
+tuned settings. Agreed as a candidate, after the sky-shadow work.
+
+- **Not yet checked:** that oak (*Q. robur* / *Q. petraea*) is among the 33 species, the
+  download size, and the licence. Check those first.
+- **Step 1:** filter to oaks and compute the existing `treegen/metrics.py` measures
+  (height, crown width, crown base, crown proportions) to get target distributions.
+  Most trees are forest-grown, so this mainly sets targets for the dense-forest and
+  forest-edge scenes and sanity-checks proportions; the open-grown reference look
+  stays the favourite tree and `reference/200_year_oak.jpg`.
+- **Step 2, only if step 1 proves useful:** reconstruct branch skeletons from the best
+  leaf-off terrestrial scans with an established quantitative structure model tool
+  (TreeQSM or similar) to measure limb angles, fork spacing and taper, where the current
+  metrics are weakest (limb stiffness above all).
+- **Limits:** labelled by species only, with no ages (DBH is a rough proxy against the
+  20/80/200-year targets); point clouds carry no branch topology; drone scans see mostly
+  the crown top and leaf-on scans hide the interior.
+
 ### Working notes for Claude
 
 - Commit messages follow the user's global rules (see section 6). Ask before pushing; the
