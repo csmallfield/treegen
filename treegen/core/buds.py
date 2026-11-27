@@ -560,6 +560,16 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None) 
     model = B["light_model"]
     lit = False
 
+    def end_season(year, carried):
+        """Droop and reaction wood for the season's growth, then shed wood to the archive."""
+        if wood_set > 0 or reaction > 0:
+            gain = np.zeros(nodes.n)
+            gain[: len(carried)] = carried
+            _sag(nodes, params, wood_set, reaction, gain)
+        _archive_shed(nodes, buds, archive)
+        if progress:
+            progress(year / max(seasons, 1), f"year {year}: {nodes.n} nodes, {buds.n} buds")
+
     for year in range(1, seasons + 1):
         if bud_life > 0:                          # lateral buds that never broke go latent
             M = buds.n
@@ -654,7 +664,8 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None) 
         # ---- 4. bud fate: floor(v) internodes; prolepsis keeps this season's buds waiting -------
         count = np.minimum(np.floor(vb).astype(np.int64), MAX_SHOOT)
         go = np.flatnonzero((count >= 1) & (buds.birth[:M] < year))
-        if len(go) == 0:
+        if len(go) == 0:                          # nothing breaks this year; the season still ends
+            end_season(year, carried)
             continue
         if int((nodes.state[:N] == ALIVE).sum()) + int(count[go].sum()) > MAX_LIVE:
             raise RuntimeError(f"bud model passed {MAX_LIVE} live nodes at year {year}: "
@@ -702,13 +713,7 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None) 
         # the bud that grew now sits at the end of its shoot as that axis's terminal bud
         buds.node[go], buds.dir[go], buds.terminal[go] = cur, cur_dir, True
 
-        if wood_set > 0 or reaction > 0:
-            gain = np.zeros(nodes.n)
-            gain[: len(carried)] = carried
-            _sag(nodes, params, wood_set, reaction, gain)
-        _archive_shed(nodes, buds, archive)
-        if progress:
-            progress(year / max(seasons, 1), f"year {year}: {nodes.n} nodes, {buds.n} buds")
+        end_season(year, carried)
 
     live_bud_pos = nodes.pos[buds.node[: buds.n]].copy()
     term_bud_nodes = nodes.uid[buds.node[: buds.n][buds.terminal[: buds.n]]]
