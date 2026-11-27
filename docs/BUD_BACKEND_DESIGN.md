@@ -763,3 +763,20 @@ Results, reference oak (calib11 rank 2), seed 42:
 - **Tropism 0.2 and above still stalls with either sky**, with upkeep off too
   (0.4 stops at 3 live nodes). Not light competition between shoots stacked in
   a column; not yet understood.
+
+**Recalibration (calib13, 140 samples, `--weights oak`, overcast sky fixed,
+tropism 0-0.15, 40% sampled near calib11 rank 2).** 60 grew a tree. 6 of the
+best 8 chose tropism 0, the floor of the range: the search still pushes toward a
+downward pull, but now finds real trees at 0. By eye (`out/sky/calib13.png`):
+
+| Rank | 80 y | 200 y |
+| --- | --- | --- |
+| 0 (best score) | upright vase, 21 m, limbs 50 deg | collapses into a flat 14 m table, 36 m wide, limbs 72 deg |
+| 1 | narrow, dense | overgrown brush, a million live nodes, DBH 3.8 m |
+| 2 | ascending, 17 m wide | broad bushy dome, 25 m |
+| 3 | tall and narrow, 5.5 m clear trunk | the most tree-like old oak: clear trunk, broad dome, 27 m tall and wide |
+| 5 | lanky | a bare leader over a low bush |
+
+None has the reference's few massive spidering limbs at 200 years, and none
+beats the favourite at 80. Rank 0 shows the score and the eye disagreeing: it
+meets width and limb angle at 200 years by flattening.
