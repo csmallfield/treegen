@@ -930,3 +930,22 @@ preset) and searches `radii.pipe_exponent` 2.0-3.0 (measured range; 2 is da
 Vinci's rule) and `radii.tip_radius` 2.5-4.5 mm (a current-year oak shoot is
 5-9 mm across); DBH stays a target, so they trade trunk against branch
 thickness. Three seeds, overcast sky, droop from the added load.
+
+**calib16** (120 samples, seeds 42, 1 and 3, openness scored). 21 viable. By eye
+on the three seeds (`out/seeds/calib16.png`):
+
+- Rank 0 (`shed_threshold` 0.28, weak droop, reaction wood 0.96): the most open
+  old frames yet on all three seeds (0.34-0.45 at 200 years, about 25 k live
+  nodes), a few heavy limbs, closer to `200_year_oak.jpg`'s character. But
+  narrow (14-17 m at 80 years, 20-22 m at 200) and short (17-18 m), and on seed 1
+  the old crown is thin.
+- Rank 1 reaches 0.53-0.55 at 80 years by sprawling: crowns 33-55 m wide with limbs
+  on the ground.
+- Rank 3 is in between: open at 80 (0.41-0.48), 0.29-0.33 at 200.
+
+The search never thinned the wood: pipe exponent stayed 2.7-2.9 and shoot tips
+4.2-4.5 mm, the thick end. Under one pipe model a thinner branch means a thinner
+trunk, and DBH is a target, so the only way it found to open the crown was fewer
+branches, which also makes the tree smaller and narrower. Matching the photo's
+openness with the right trunk and crown width needs branches thinner relative to
+the trunk than the pipe model gives; that is the next thing to understand.
