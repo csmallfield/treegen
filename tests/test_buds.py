@@ -116,8 +116,8 @@ def test_shadow_propagation_darkens_the_inside_of_a_crown(bud_oak):
 def test_overcast_sky_casts_slanting_shadows(bud_oak):
     from treegen.core.buds import _Shadow, _sky
     sky = _sky("overcast")
-    assert len(sky) == 13 and sum(w for _, w in sky) == pytest.approx(1.0)
-    assert all(abs(np.linalg.norm(d) - 1.0) < 1e-9 and d[1] > 0 for d, _ in sky)
+    assert len(sky) == 13 and sum(w for _, w, _ in sky) == pytest.approx(1.0)
+    assert all(abs(np.linalg.norm(d) - 1.0) < 1e-9 and d[1] > 0 for d, _, _ in sky)
     # a dense crown 2 m across: straight below it, sideways light gets in; out to the side
     # and below, only slanting shadows reach
     xs = np.linspace(-1, 1, 9)
@@ -130,6 +130,17 @@ def test_overcast_sky_casts_slanting_shadows(bud_oak):
     assert shade[0] == 0.0 and shade[1] > 0.0                         # only slanting shade reaches the side
     g = grow_buds({**bud_oak, "buds": {**bud_oak["buds"], "shadow_sky": "overcast"}}, Scene(), 3, 20)
     assert g.stats["alive"] > 50
+    # each direction spreads only over its own patch of sky, never the paper's 45 deg cone
+    assert all(0.3 < sp < 0.6 for _, _, sp in sky) and _sky("zenith")[0][2] == 1.0
+
+
+def test_upright_shoots_survive_under_the_sky(bud_oak):
+    # With shadows straight down, shoots stacked in a column shade each other out, so an
+    # oak with upward tropism collapses; with light from the sky it keeps growing
+    up = {**bud_oak, "buds": {**bud_oak["buds"], "tropism": 0.2}}
+    zen = grow_buds(up, Scene(), 3, 40)
+    sky = grow_buds({**up, "buds": {**up["buds"], "shadow_sky": "overcast"}}, Scene(), 3, 40)
+    assert zen.stats["alive"] < 100 < 2000 < sky.stats["alive"]
 
 
 def test_growth_time_droop_bends_long_limbs_and_spares_the_trunk(bud_oak):

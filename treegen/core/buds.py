@@ -156,17 +156,22 @@ def _field(params, scene, pos, leafy, hscale, cell):
 
 
 def _sky(name):
-    """Sky directions (unit vectors, y up) and weights summing to 1 for the shadow model.
+    """Sky directions for the shadow model: (unit vector, y up; weight; spread), weights summing to 1.
 
-    'zenith' is the paper: all light from straight up. 'overcast' is the CIE standard
+    'zenith' is the paper: all light from straight up, its penumbra a 45 deg cone
+    (spread 1, the half-width growing a cell per cell travelled), which is how the
+    paper stands in for light from the whole sky. 'overcast' is the CIE standard
     overcast sky, radiance (1 + 2 sin e) / 3 at elevation e, so the zenith is three times
     as bright as the horizon. The sky is split into a cap above 60 deg (one direction
     at the zenith) and two rings, 30-60 deg and 0-30 deg (six directions each, at 45 and
     15 deg, the lower ring turned half a step). Each direction carries what its patch
-    delivers to a level leaf: radiance x cos(zenith angle) x solid angle.
+    delivers to a level leaf: radiance x cos(zenith angle) x solid angle. Since the
+    directions now cover the sky themselves, each penumbra spreads only as wide as its
+    own patch: spread is tan of the half-angle of a cone with the patch's solid angle
+    (30 deg for the cap, 20 and 24 deg for the rings).
     """
     if name == "zenith":
-        return [((0.0, 1.0, 0.0), 1.0)]
+        return [((0.0, 1.0, 0.0), 1.0, 1.0)]
     if name != "overcast":
         raise ValueError(f"unknown shadow sky {name!r}")
 
@@ -174,15 +179,19 @@ def _sky(name):
         e = np.linspace(math.radians(e0), math.radians(e1), n)
         return float(np.trapezoid((1 + 2 * np.sin(e)) / 3 * np.sin(e) * np.cos(e), e))
 
-    dirs = [((0.0, 1.0, 0.0), patch(60, 90))]
+    def spread(e0, e1, n):                          # tan of the cone half-angle with that solid angle
+        omega = 2 * math.pi * (math.sin(math.radians(e1)) - math.sin(math.radians(e0))) / n
+        return math.tan(math.acos(1.0 - omega / (2 * math.pi)))
+
+    dirs = [((0.0, 1.0, 0.0), patch(60, 90), spread(60, 90, 1))]
     for elev, (e0, e1), turn in ((45.0, (30, 60), 0.0), (15.0, (0, 30), 0.5)):
-        w = patch(e0, e1) / 6
+        w, sp = patch(e0, e1) / 6, spread(e0, e1, 6)
         e = math.radians(elev)
         for k in range(6):
             az = 2 * math.pi * (k + turn) / 6
-            dirs.append(((math.cos(e) * math.cos(az), math.sin(e), math.cos(e) * math.sin(az)), w))
-    total = sum(w for _, w in dirs)
-    return [(d, w / total) for d, w in dirs]
+            dirs.append(((math.cos(e) * math.cos(az), math.sin(e), math.cos(e) * math.sin(az)), w, sp))
+    total = sum(w for _, w, _ in dirs)
+    return [(d, w / total, sp) for d, w, sp in dirs]
 
 
 class _Shadow:
@@ -193,7 +202,8 @@ class _Shadow:
     q = 0..q_max and p = 0..q: a square pyramid of penumbra below it. With a sky of
     several directions, each direction casts its own pyramid, sheared away from that
     part of the sky: t cells along the ray (q layers down, t = q / sin(elevation), up to
-    q_max), centred t * the ray's horizontal step off the bud, half-width t, fading as
+    q_max), centred t * the ray's horizontal step off the bud, half-width t * spread
+    (see _sky; a fractional width blends the two box sizes either side), fading as
     b**-t, weighted by that direction's share of the sky. A bud at the crown's edge then
     sees open sky beside it. Exposure is max(C - s + a, 0) with C = 1, the + a
     cancelling a bud's own shadow, and its best direction of growth is down the shadow
@@ -228,12 +238,18 @@ class _Shadow:
             return boxes[h]
 
         s = a * box(0)                                  # every bud's own cell, from every direction
-        for (ux, uy, uz), w in _sky(sky):
+        for (ux, uy, uz), w, spread in _sky(sky):
             for q in range(1, ny):
                 t = q / uy                              # cells along the ray to the layer q below
                 if t > q_max + 1e-9:
                     break
-                h = min(int(round(t)), q_max)
+                hw = min(t * spread, float(q_max))
+                h = int(math.floor(hw + 1e-9))
+                frac = hw - h
+                if frac < 1e-6:
+                    pen = box(h)
+                else:                                   # a width between two box sizes: blend them
+                    pen = (1.0 - frac) * box(h) + frac * box(min(h + 1, q_max))
                 dx, dz = int(round(t * ux)), int(round(t * uz))
                 # cast onto the layer q below, displaced away from this part of the sky:
                 # s[x, y, z] gets the box around the cell (x + dx, y + q, z + dz)
@@ -241,7 +257,7 @@ class _Shadow:
                 zs, zd = slice(max(0, -dz), min(nz, nz - dz)), slice(max(0, dz), min(nz, nz + dz))
                 if xs.start >= xs.stop or zs.start >= zs.stop:
                     break
-                s[xs, : ny - q, zs] += w * a * b ** (-t) * box(h)[xd, q:, zd]
+                s[xs, : ny - q, zs] += w * a * b ** (-t) * pen[xd, q:, zd]
         self.s, self.shape = s, shape
 
     def _index(self, pts, shape=None):
