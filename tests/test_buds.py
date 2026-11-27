@@ -140,12 +140,28 @@ def test_respiration_levels_off_growth(bud_oak):
     assert b.stats["alive"] < a.stats["alive"]                      # upkeep leaves less to grow with
 
 
+def _late_side_shoots(g, life):
+    """Side shoots that broke more than `life` years after the node carrying their bud.
+
+    A shoot that breaks after a sibling already has must come from a lateral bud; a
+    terminal bud may wait for years and is not limited by bud_life.
+    """
+    c = np.flatnonzero(g.parent >= 0)
+    gap = g.birth[c] - g.birth[g.parent[c]]
+    first = np.full(len(g.parent), np.inf)
+    np.minimum.at(first, g.parent[c], g.birth[c])
+    return int(((gap > life) & (g.birth[c] > first[g.parent[c]])).sum())
+
+
 def test_buds_that_never_break_go_latent(bud_oak):
+    # Not judged by tree size: dropping weak buds leaves more vigour for the rest, so
+    # the live node count rises or falls with the seed.
     forever = {**bud_oak, "buds": {**bud_oak["buds"], "bud_life": 0}}
     short = {**bud_oak, "buds": {**bud_oak["buds"], "bud_life": 2}}
     a, b = grow_buds(forever, Scene(), 3, 40), grow_buds(short, Scene(), 3, 40)
     assert b.stats["alive"] > 50                                    # still a tree
-    assert b.stats["alive"] < a.stats["alive"]                      # old wood stops sprouting
+    assert _late_side_shoots(a, 2) > 0                              # old buds do break without it
+    assert _late_side_shoots(b, 2) == 0                             # old wood stops sprouting
 
 
 def test_side_shoots_grow_toward_their_set_point(bud_oak):
