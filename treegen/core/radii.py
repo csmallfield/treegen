@@ -9,14 +9,37 @@ from .skeleton import Branches, NodeGraph
 WOOD_DENSITY = 750.0  # kg/m^3
 
 
+def ring_radius(ring, R):
+    """Radius of wood that has carried `ring` tip-years (bud model; a one-season shoot is 1).
+
+    With radii.ring_area = 0, the pipe model: tip_radius * ring^(1/pipe_exponent). With
+    ring_area > 0, Pressler's law with primary growth: the shoot's own cross-section
+    (tip_radius) plus ring_area m^2 of wood for every further tip-year it carried, so
+    each year's ring area follows the foliage above it, and twig and trunk thickness
+    are no longer tied by one exponent.
+    """
+    ring = np.maximum(ring, 1.0)
+    if R.get("ring_area", 0.0) > 0:
+        return np.sqrt(R["tip_radius"] ** 2 + R["ring_area"] * (ring - 1.0) / np.pi)
+    return R["tip_radius"] * np.power(ring, 1.0 / R["pipe_exponent"])
+
+
+def ring_for_radius(r, R):
+    """Inverse of ring_radius: tip-years that make wood of radius r."""
+    if R.get("ring_area", 0.0) > 0:
+        return 1.0 + np.pi * max(r * r - R["tip_radius"] ** 2, 0.0) / R["ring_area"]
+    return (r / R["tip_radius"]) ** R["pipe_exponent"]
+
+
 def pipe_radii(ng: NodeGraph, params: dict) -> np.ndarray:
     R = params["radii"]
     n_exp, rt = R["pipe_exponent"], R["tip_radius"]
     if ng.ring_area is not None:
         # annual rings (Pressler's law): wood grows with the sum over the years of the tips each
         # node carried, so a one-season tip has tip_radius and long-lived wood the most. The
-        # pipe exponent applies as for the plain pipe model (2 = area-preserving)
-        return rt * np.power(np.maximum(ng.ring_area, 1.0), 1.0 / n_exp)
+        # pipe exponent applies as for the plain pipe model (2 = area-preserving), or
+        # radii.ring_area gives each tip-year a fixed ring area (see ring_radius)
+        return ring_radius(ng.ring_area, R)
     order_csr, starts, ends = ng.children()
     nkids = ends - starts
     tips = (nkids == 0).astype(np.float64)

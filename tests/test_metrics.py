@@ -22,3 +22,18 @@ def test_crown_openness_reads_sky_through_the_crown(small_oak):
     thick = copy.copy(sk)
     thick.radius = sk.radius * 6.0                                  # the same tree, much heavier wood
     assert crown_openness(thick, m["first_fork"]) < m["crown_openness"]
+
+
+def test_pressler_wood_separates_twigs_from_the_trunk():
+    import numpy as np
+
+    from treegen.core.radii import ring_for_radius, ring_radius
+    pipe = {"tip_radius": 0.0045, "pipe_exponent": 2.8, "ring_area": 0.0}
+    press = {"tip_radius": 0.003, "pipe_exponent": 2.8, "ring_area": 1.4e-6}
+    ring = np.array([1.0, 2000.0, 190000.0])                       # a shoot, a branch, an 80-year trunk
+    rp, rq = ring_radius(ring, pipe), ring_radius(ring, press)
+    assert rq[0] == 0.003 and rp[0] == 0.0045                       # a one-season shoot is its own size
+    assert np.isclose(np.pi * (rq[2] ** 2 - rq[1] ** 2), 1.4e-6 * (ring[2] - ring[1]))   # area per tip-year
+    assert rq[1] / rq[2] < rp[1] / rp[2]                            # branches thinner against the trunk
+    for R in (pipe, press):
+        assert np.isclose(ring_for_radius(float(ring_radius(np.array([500.0]), R)[0]), R), 500.0)

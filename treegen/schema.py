@@ -164,6 +164,9 @@ SCHEMA: list[Param] = [
       doc="Mesh-order branches thinner than this at their base become curves"),
     # radii -----------------------------------------------------------------
     P("radii", "pipe_exponent", 2.3, lo=1.5, hi=3.0, doc="r_parent^n = sum r_child^n"),
+    P("radii", "ring_area", 0.0, lo=0, hi=1e-4, unit="m^2",
+      doc="Bud model: wood area added per tip-year carried (Pressler's law), on top of the shoot's "
+          "own tip_radius; 0 keeps the pipe model and its exponent"),
     P("radii", "tip_radius", 0.01, lo=0.0005, hi=0.1, unit="m", doc="Radius of every terminal node"),
     P("radii", "trunk_flare", {"amount": 0.4, "height": 0.08}, "dict",
       doc="Base flare: amount (x radius) over height (fraction of tree height)"),

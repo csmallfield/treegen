@@ -78,6 +78,7 @@ import math
 import numpy as np
 
 from ..schema import Scene
+from .radii import ring_for_radius
 from .age import age_state
 from .growth import ALIVE, SHED, GrowthResult
 from .light import LightField, neighbour_bounds
@@ -331,7 +332,7 @@ def _sag(nodes, params, wood_set, reaction=0.0, ring_gain=None, max_step=0.15, a
     each year's ring forms on the bent limb and locks the earlier shape in), so
     wood_set = 1 is the elastic deflection under each year's new load.
     """
-    from .radii import WOOD_DENSITY
+    from .radii import WOOD_DENSITY, ring_radius
     from .refine import DOWN, G, GREEN_OAK_E, _rotate_toward
 
     N = nodes.n
@@ -341,7 +342,7 @@ def _sag(nodes, params, wood_set, reaction=0.0, ring_gain=None, max_step=0.15, a
     par = nodes.parent[:N]
     pos = nodes.pos[:N]
     live = nodes.state[:N] == ALIVE
-    r = R["tip_radius"] * np.power(np.maximum(nodes.ring[:N], 1.0), 1.0 / R["pipe_exponent"])
+    r = ring_radius(nodes.ring[:N], R)
     v = np.zeros_like(pos)
     v[1:] = pos[1:] - pos[par[1:]]
     seg = np.linalg.norm(v, axis=1)
@@ -546,7 +547,7 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None) 
     max_ring = np.inf                         # the shed diameter limit, in ring units (tip-years)
     if B["shed_max_diameter"] > 0:
         R_ = params["radii"]
-        max_ring = (B["shed_max_diameter"] / (2 * R_["tip_radius"])) ** R_["pipe_exponent"]
+        max_ring = ring_for_radius(B["shed_max_diameter"] / 2, R_)
     seasons = int(math.floor(age))
 
     nodes = _Grow({
