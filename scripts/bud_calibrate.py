@@ -82,7 +82,7 @@ def _sample(rng):
     out = {"buds.light_model": "shadow", "refinement.gravity_droop": 0.0}   # droop happens during growth
     for k, (lo, hi, log) in SPACE.items():
         v = math.exp(rng.uniform(math.log(lo), math.log(hi))) if log else rng.uniform(lo, hi)
-        out[k] = int(round(v)) if k in INTS else round(v, 4)
+        out[k] = int(round(v)) if k in INTS else (float(f"{v:.4g}") if v < 0.01 else round(v, 4))
     return out
 
 
@@ -96,7 +96,7 @@ def _near(rng, base, spread):
         else:
             v = v + rng.gauss(0, spread) * (hi - lo)
         v = min(max(v, lo), hi)
-        out[k] = int(round(v)) if k in INTS else round(v, 4)
+        out[k] = int(round(v)) if k in INTS else (float(f"{v:.4g}") if v < 0.01 else round(v, 4))
     return out
 
 
@@ -184,6 +184,8 @@ def main(argv=None):
     ap.add_argument("--spread", type=float, default=0.12, help="perturbation, as a fraction of each range")
     ap.add_argument("--weights", default="even", choices=sorted(WEIGHT_PRESETS), help="error weighting preset")
     ap.add_argument("--seeds", default="42", help="tree seeds each sample is grown with, e.g. 42,1,3")
+    ap.add_argument("--wood", default="pipe", choices=("pipe", "pressler"),
+                    help="search the pipe exponent, or Pressler's ring area per tip-year")
     ap.add_argument("--fix", action="append", default=[], metavar="GROUP.NAME=VALUE",
                     help="hold a parameter at this value in every sample (JSON, else a string)")
     args = ap.parse_args(argv)
@@ -192,6 +194,12 @@ def main(argv=None):
     if any(item.replace(" ", "") == "buds.droop_load=added" for item in args.fix):
         # droop from the added load: wood_set is physical, 1 elastic and up to 3 with creep
         SPACE["buds.wood_set"] = (0.5, 3.0, False)
+    if args.wood == "pressler":
+        # Pressler's law: a ring area per tip-year instead of a pipe exponent. The 80- and
+        # 200-year trunks of the pipe-model oak imply 1.1-1.7 mm^2; thin limbs bend more
+        del SPACE["radii.pipe_exponent"]
+        SPACE["radii.ring_area"] = (0.5e-6, 2.5e-6, True)
+        SPACE["buds.wood_set"] = (0.2, SPACE["buds.wood_set"][1], False)
     bases = []
     if args.around:
         bases = [r["params"] for r in json.loads(Path(args.around).read_text())[: args.top]]

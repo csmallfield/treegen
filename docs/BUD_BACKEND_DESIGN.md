@@ -949,3 +949,34 @@ trunk, and DBH is a target, so the only way it found to open the crown was fewer
 branches, which also makes the tree smaller and narrower. Matching the photo's
 openness with the right trunk and crown width needs branches thinner relative to
 the trunk than the pipe model gives; that is the next thing to understand.
+
+**Straight 45 deg rods (spotted by the user).** On the adopted oak 4-7 limbs per
+tree at 80 years are over 6 m long and straighter than 0.97 (chord over arc), all
+34-41 deg from vertical: the branching angle (39 deg). With `light_weight` and
+`tropism` both 0 a side shoot keeps the direction it left at, and reaction wood
+pulls any sag back to that direction, so it grows as a rod. Every calibration had
+driven `light_weight` (the paper's steer toward light) to about 0, and no target
+sees straightness. `light_weight` 0.25 removes them (0-1 per tree) but with the
+adopted parameters the trees grow smaller (15-18 m), and 0.5 killed one seed
+(`out/rods/light.png`).
+
+**Wood thickness: Pressler's law.** The bud model's wood was
+`tip_radius * tip_years ** (1 / pipe_exponent)`, one exponent from shoot to trunk,
+fitted to DBH at 20, 80 and 200 years. Pressler's law makes each year's ring area
+follow the foliage above: area = shoot cross-section + k x tip-years. The adopted
+oak's trunk implies k = 1.69 mm^2 at 80 years and 1.08 at 200, nearly constant, but
+18 at 20 years: the young tree has few tips (1,100 tip-years), so counting tips
+under-reads a young tree's foliage. The exponent of 2.8 hides that by fitting all
+three ages, and makes a branch that carried 100 tips for 20 years about 14 cm across
+where Pressler gives about 7.
+
+`radii.ring_area` (m^2 per tip-year, 0 = pipe model) implements it, in the final
+radii, the droop and the shed limit. With 1.4 mm^2 and a 3 mm shoot
+(`out/seeds/pressler.png`): openness at 80 years 0.60-0.62 on three seeds (the
+photo 0.70; before 0.33-0.38), and fine outer twigs like the winter photo; but
+limbs droop to 85-95 deg, crowns sprawl to 47 m, and DBH is 1.0 m at 80 and 3 m at
+200. Thinner limbs bend more under droop calibrated for thick ones, and the
+sprawling crown gathers more light.
+
+calib17 searches with it (`--wood pressler`: ring area 0.5-2.5 mm^2 instead of the
+pipe exponent, `wood_set` from 0.2), light steering included, three seeds.
