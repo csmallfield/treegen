@@ -878,3 +878,22 @@ each sample as the mean over several trees and fails it if any one fails, and
 with `--fix buds.droop_load=added` searches `wood_set` over 0.5-3. calib15 runs
 that: three seeds, overcast sky, droop from the added load, half the samples near
 the adopted oak and its `wood_set` 2 variant.
+
+**calib15** (100 samples, seeds 42, 1 and 3, overcast sky, droop from the added
+load). 21 grew viable trees on all three seeds. Mean error over the three seeds:
+adopted oak 5.42, the same with added-load droop at `wood_set` 2 5.53. By eye on
+the three seeds (`out/seeds/calib15.png`):
+
+- Ranks 0 and 1 (errors 2.6 and 3.0) chose the weakest droop allowed (`wood_set`
+  0.5) and grow dense domes at 200 years (130-170 k live nodes), denser than the
+  adopted oak.
+- Rank 4 (error 5.87; `wood_set` 1.95, `reaction_wood` 1.52, `max_path` 56,
+  otherwise a near neighbour of the adopted oak) is open on all three seeds at
+  200 years (56-84 k live nodes), with heavy limbs arching out and up: the most
+  consistent old frame so far. At 80 years much like the adopted oak. Weak points:
+  first fork 0.4-0.9 m, 18-19 m tall at 200.
+
+The score and the eye disagree on density: no target measures how open the old
+crown is, so the search is free to fill it. A measure of openness (live nodes or
+fine-branch count per unit of crown volume, or the share of the silhouette that
+is sky) would let calibration see what is judged by eye.
