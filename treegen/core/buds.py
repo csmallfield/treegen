@@ -321,8 +321,16 @@ def _rotate_to(v, target, angle):
     return np.where(ok[:, None], rot, u) * ln
 
 
-def _sag(nodes, params, wood_set, reaction=0.0, ring_gain=None, max_step=0.15):
-    """One season of growth-time droop on the live wood, then reaction-wood correction."""
+def _sag(nodes, params, wood_set, reaction=0.0, ring_gain=None, max_step=0.15, added=False):
+    """One season of growth-time droop on the live wood, then reaction-wood correction.
+
+    Each segment bends by wood_set times the elastic bend its bending moment would give
+    it (curvature M / EI over its length). With added=False the whole moment bends it
+    again every season, so a constant load keeps bending a limb year after year. With
+    added=True only the moment added since last season does (Fournier et al. 1991:
+    each year's ring forms on the bent limb and locks the earlier shape in), so
+    wood_set = 1 is the elastic deflection under each year's new load.
+    """
     from .radii import WOOD_DENSITY
     from .refine import DOWN, G, GREEN_OAK_E, _rotate_toward
 
@@ -349,7 +357,13 @@ def _sag(nodes, params, wood_set, reaction=0.0, ring_gain=None, max_step=0.15):
     base[1:] = pos[par[1:]]
     lever = np.hypot(com[:, 0] - base[:, 0], com[:, 2] - base[:, 2])
     inertia = np.pi * r ** 4 / 4.0
-    theta = wood_set * M * G * lever / (GREEN_OAK_E * inertia) * seg
+    if added:
+        moment = M * G * lever
+        load = np.maximum(moment - nodes.moment[:N], 0.0)     # a load taken off does not unbend set wood
+        nodes.moment[:N] = moment
+        theta = wood_set * load / (GREEN_OAK_E * inertia) * seg
+    else:
+        theta = wood_set * M * G * lever / (GREEN_OAK_E * inertia) * seg
     theta[0] = 0.0
     theta = np.where(live, np.minimum(theta, max_step), 0.0)
     acc = theta.copy()
@@ -526,6 +540,7 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None) 
     acro = int(B["lateral_buds"])
     bud_life = B["bud_life"]
     wood_set, reaction, resp = B["wood_set"], B["reaction_wood"], B["respiration"]
+    droop_added = B["droop_load"] == "added"
     gsa = math.radians(B["lateral_angle"])
     h_max, p_max = B["max_height"], B["max_path"]
     max_ring = np.inf                         # the shed diameter limit, in ring units (tip-years)
@@ -544,6 +559,7 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None) 
         "path": (np.float64, (), 0.0),                              # m of wood from the root
         "dir0": (np.float64, (3,), 0.0),                            # direction it grew in (set point)
         "stem": (bool, (), False),                                  # on the main stem (orthotropic)
+        "moment": (np.float64, (), 0.0),                            # last season's bending moment, N m
     })
     archive: list = []                                              # shed wood, see _archive_shed
     next_uid = 1
@@ -565,7 +581,7 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None) 
         if wood_set > 0 or reaction > 0:
             gain = np.zeros(nodes.n)
             gain[: len(carried)] = carried
-            _sag(nodes, params, wood_set, reaction, gain)
+            _sag(nodes, params, wood_set, reaction, gain, added=droop_added)
         _archive_shed(nodes, buds, archive)
         if progress:
             progress(year / max(seasons, 1), f"year {year}: {nodes.n} nodes, {buds.n} buds")

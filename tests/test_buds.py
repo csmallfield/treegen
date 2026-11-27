@@ -178,6 +178,31 @@ def test_growth_time_droop_bends_long_limbs_and_spares_the_trunk(bud_oak):
     assert np.allclose(nodes.pos[:n_trunk], trunk_before, atol=1e-3)       # the trunk barely moved
 
 
+def test_droop_from_added_load_bends_a_constant_load_once(bud_oak):
+    from treegen.core.buds import _Grow, _sag
+
+    def limb():
+        g = _Grow({"pos": (np.float64, (3,), 0.0), "parent": (np.int64, (), -1), "depth": (np.int32, (), 0),
+                   "state": (np.int8, (), 0), "ring": (np.float64, (), 0.0), "moment": (np.float64, (), 0.0)})
+        g.reserve(21)
+        for k in range(21):                                         # a stiff base, then a horizontal limb
+            g.pos[k] = (0.3 * k, 1.0, 0.0)
+            g.parent[k], g.depth[k], g.ring[k] = k - 1, k, (40000.0 if k == 0 else 1000.0)
+        return g
+
+    def drops(added):
+        g = limb()
+        heights = [g.pos[20, 1]]
+        for _ in range(3):                                          # three seasons, no growth
+            _sag(g, bud_oak, wood_set=1.0, added=added)
+            heights.append(g.pos[20, 1])
+        return -np.diff(heights)
+
+    total, added = drops(False), drops(True)
+    assert total[0] > 0.01 and total[2] > 0.5 * total[0]            # the same load bends it every year
+    assert added[0] > 0.01 and added[2] < 0.2 * added[0]             # set wood holds the shape
+
+
 def test_respiration_levels_off_growth(bud_oak):
     free, costly = plain(bud_oak, respiration=0.0), plain(bud_oak, respiration=0.05)
     a, b = grow_buds(free, Scene(), 3, 40), grow_buds(costly, Scene(), 3, 40)

@@ -119,6 +119,10 @@ SCHEMA: list[Param] = [
     P("buds", "wood_set", 0.0, lo=0, hi=2,
       doc="Growth-time droop: the share of each season's elastic sag (green-oak stiffness, real "
           "thickness) that new wood fixes in place. Bends accumulate; thick limbs stop sagging. 0 = off"),
+    P("buds", "droop_load", "total", "str", choices=("total", "added"),
+      doc="What bends wood each season: 'total' is the whole load it carries, again every year; "
+          "'added' is only the load gained since last season, since each new ring locks the "
+          "bent shape in (Fournier et al. 1991), so wood_set = 1 is elastic"),
     P("buds", "reaction_wood", 0.0, lo=0, hi=50,
       doc="Reaction wood: each season a segment bends back toward the direction it grew in by this "
           "times its relative new growth, per metre of wood (thin shoots quickly, thick limbs "
