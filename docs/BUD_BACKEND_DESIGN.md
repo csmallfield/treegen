@@ -726,3 +726,40 @@ rather than sag. Findings:
 Next: shadows from the sky rather than straight down, so that upward growth is
 not self-defeating and spread can come from light rather than from a negative
 tropism.
+
+## 21. Shadows from the sky (2026-11-27)
+
+`buds.shadow_sky = "overcast"` (default `"zenith"`, the paper). Each of 13 sky
+directions casts its own shadow pyramid, sheared away from that part of the sky:
+q layers down a ray at elevation e travels t = q / sin(e) cells, so the pyramid
+is centred t times the ray's horizontal step off the bud, with half-width t,
+fading as b**-t and ending at t = q_max. The directions are the zenith (for the
+cap above 60 deg) and two rings of six, at 45 deg (30-60) and 15 deg (0-30),
+weighted by the CIE standard overcast sky, radiance (1 + 2 sin e) / 3, times
+cos(zenith angle) times solid angle, i.e. what each patch delivers to a level
+leaf. The zenith then carries 31% of the light, the 45 deg ring 51%, the 15 deg
+ring 18%. The box sums are shared by every direction, so the cost is one set of
+box sums plus a shifted add per direction and layer.
+
+Speed: box sums are now slices of an integral image padded with its edge values
+instead of fancy indexing. The zenith sky gives bit-identical trees and the
+80-year oak runs in 5.5 s instead of 9.9 s; the overcast sky takes 8.7 s.
+
+Results, reference oak (calib11 rank 2), seed 42:
+
+- Same parameters, overcast: at 80 years a rounded open-grown crown with
+  ascending limbs, 21.5 m tall and 21 m wide, the closest yet to
+  `quercus_robur_winter.jpg`. At 200 years too dense and heavy (DBH 2.15 m,
+  88 k live nodes against 55 k).
+- **Tropism 0, as the handoff hoped:** with vertical shadows the tree dies back
+  to a stump by 200 years even with upkeep off; with the overcast sky and upkeep
+  off it grows 23.8 m tall, 32 m wide, DBH 1.71 m at 200 years (all on target),
+  but one-sided, limbs at 39 deg, and forked at 0.3 m.
+- **The upright tree's resource balance is a knife edge.** With the overcast
+  sky at tropism 0 and the reference parameters, it collapses; turning off any
+  one of respiration, `max_path`, `bud_life` or droop alone rescues it. The
+  reference parameters were found for a tree grown with negative tropism, so
+  they sit next to a cliff for an upright one. This is what recalibration is for.
+- **Tropism 0.2 and above still stalls with either sky**, with upkeep off too
+  (0.4 stops at 3 live nodes). Not light competition between shoots stacked in
+  a column; not yet understood.
