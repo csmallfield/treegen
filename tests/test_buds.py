@@ -12,6 +12,20 @@ def bud_oak():
     return load_species(ROOT / "species" / "quercus_buds.toml")
 
 
+# The bud oak these tests were first written against (calib11 rank 2, vertical shadows).
+# Tests that grow a tree near the edge of viability pin it, so a new calibration in the
+# species file does not change what they check.
+CALIB11 = {"shadow_sky": "zenith", "shadow_a": 0.0488, "shadow_b": 1.8072, "shadow_depth": 10,
+           "shadow_cell": 0.3485, "resource_per_light": 2.8844, "apical_control": 0.54,
+           "apical_control_old": 0.4801, "shed_threshold": 0.2617, "max_path": 68.0488,
+           "respiration": 0.0225, "wood_set": 0.1, "reaction_wood": 0.809, "bud_life": 5,
+           "branching_angle": 40.8055, "light_weight": 0.1404, "tropism": -0.1149}
+
+
+def calib11(p, **buds):
+    return {**p, "buds": {**p["buds"], **CALIB11, **buds}}
+
+
 def plain(p, **buds):
     """The bud oak with the later additions off, so a test sees one mechanism at a time."""
     base = {"tropism": 0.1, "bud_life": 0, "wood_set": 0.0, "reaction_wood": 0.0, "respiration": 0.0,
@@ -137,7 +151,7 @@ def test_overcast_sky_casts_slanting_shadows(bud_oak):
 def test_upright_shoots_survive_under_the_sky(bud_oak):
     # With shadows straight down, shoots stacked in a column shade each other out, so an
     # oak with upward tropism collapses; with light from the sky it keeps growing
-    up = {**bud_oak, "buds": {**bud_oak["buds"], "tropism": 0.2}}
+    up = calib11(bud_oak, tropism=0.2)
     zen = grow_buds(up, Scene(), 3, 40)
     sky = grow_buds({**up, "buds": {**up["buds"], "shadow_sky": "overcast"}}, Scene(), 3, 40)
     assert zen.stats["alive"] < 100 < 2000 < sky.stats["alive"]
@@ -196,7 +210,7 @@ def test_buds_that_never_break_go_latent(bud_oak):
 
 def test_side_shoots_grow_toward_their_set_point(bud_oak):
     def lateral_rise(angle):
-        g = grow_buds(plain(bud_oak, lateral_angle=angle, tropism=0.5), Scene(), 3, 15)
+        g = grow_buds(plain(calib11(bud_oak), lateral_angle=angle, tropism=0.5), Scene(), 3, 15)
         d = g.pos[1:] - g.pos[g.parent[1:]]
         d /= np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-12)
         side = np.hypot(g.pos[1:, 0], g.pos[1:, 2]) > 0.3                # off the stem
