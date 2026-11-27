@@ -23,6 +23,8 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from treegen.metrics import OPENNESS_REFERENCE  # noqa: E402  the winter photo's crown, 70% sky
 
 # name: (low, high, log-scale)
 SPACE = {
@@ -42,14 +44,21 @@ SPACE = {
     "buds.light_weight": (0.0, 0.6, False),
     "buds.branching_angle": (30.0, 60.0, False),
     "buds.bud_life": (2, 12, False),
+    # wood thickness: measured pipe exponents run about 2-3 (2 is da Vinci's rule), and a
+    # current-year oak shoot is 5-9 mm across. DBH is a target, so these trade trunk against
+    # branch thickness, which crown openness reads
+    "radii.pipe_exponent": (2.0, 3.0, False),
+    "radii.tip_radius": (0.0025, 0.0045, False),
 }
 INTS = {"buds.shadow_depth", "buds.bud_life"}
 
 # age: {metric: target}; first fork and fork gap are offset so zero is not infinitely bad
 TARGETS = {
     20.0: {"dbh": 0.16, "height": 8.0, "crown_width": 7.0},
-    80.0: {"dbh": 0.64, "height": 22.0, "crown_width": 22.0, "first_fork": 3.0, "fork_gap_inner": 2.0},
-    200.0: {"dbh": 1.6, "height": 27.0, "crown_width": 32.0, "first_fork": 3.0, "fork_gap_inner": 2.0},
+    80.0: {"dbh": 0.64, "height": 22.0, "crown_width": 22.0, "first_fork": 3.0, "fork_gap_inner": 2.0,
+           "crown_openness": OPENNESS_REFERENCE},
+    200.0: {"dbh": 1.6, "height": 27.0, "crown_width": 32.0, "first_fork": 3.0, "fork_gap_inner": 2.0,
+            "crown_openness": OPENNESS_REFERENCE},
 }
 MAX_LIVE = {20.0: 20_000, 80.0: 200_000, 200.0: 1_200_000}
 # how much each error counts (default 1); --weights selects a preset
@@ -61,7 +70,8 @@ WEIGHT_PRESETS = {
     # spread80, plus old limbs that spider out from the trunk instead of rising
     "oak": {(80.0, "crown_width"): 4.0, (80.0, "first_fork"): 2.0,
             (80.0, "fork_gap_inner"): 0.5, (200.0, "fork_gap_inner"): 0.5,
-            (80.0, "limb_angle"): 2.0, (200.0, "limb_angle"): 3.0, (200.0, "height"): 2.0},
+            (80.0, "limb_angle"): 2.0, (200.0, "limb_angle"): 3.0, (200.0, "height"): 2.0,
+            (80.0, "crown_openness"): 3.0, (200.0, "crown_openness"): 3.0},
 }
 SPREAD80_WIDTH = 25.0
 LIMB_ANGLE = {80.0: 50.0, 200.0: 60.0}   # deg from vertical; the reference tree's limbs are at 49 at 80

@@ -897,3 +897,36 @@ The score and the eye disagree on density: no target measures how open the old
 crown is, so the search is free to fill it. A measure of openness (live nodes or
 fine-branch count per unit of crown volume, or the share of the silhouette that
 is sky) would let calibration see what is judged by eye.
+
+## 22. Crown openness, measured from the winter photo (2026-11-28)
+
+`metrics.crown_openness`: the share of the crown's side silhouette that is sky.
+The skeleton is drawn side on (two views, averaged) at 440 px for its height, the
+reference photo's resolution; a branch thinner than a pixel adds coverage in
+proportion to its width, as a fine twig reads grey; thicker wood fills the
+pixels it crosses. Each pixel row over the top 85% of the crown (down toward the
+first fork) spans from its outermost branch to the other, and openness is the
+uncovered share of those spans.
+
+The same measure on `quercus_robur_winter.jpg` (coverage = darkness against the
+row's sky, rows 15-291, clear of the background): **0.70**, and 0.69-0.72 for
+any threshold on faint pixels. The 200-year photo is taken from below and cannot
+be measured this way.
+
+It agrees with the eye at 200 years: adopted oak 0.20-0.25 on six seeds; calib15
+rank 0's dense domes 0.21-0.24; added-load droop 0.29-0.35 on the four open
+seeds and 0.23-0.25 on the two dense ones; calib15 rank 4 0.30-0.32. At 80 years
+everything is 0.28-0.40.
+
+So every simulated crown is two to three times as filled as the measured oak.
+Not twigs: removing or halving all wood under 1 cm leaves the adopted oak's 0.38
+unchanged, and wood over 2 cm alone gives 0.39. Halving all wood gives 0.59.
+The limbs and mid-size branches are too thick and too many. Their thickness
+comes from the pipe model (exponent 2.8, shoot tip 4.5 mm radius), fitted to DBH
+alone.
+
+calib16 scores openness against 0.70 at 80 and 200 years (weight 3 in the `oak`
+preset) and searches `radii.pipe_exponent` 2.0-3.0 (measured range; 2 is da
+Vinci's rule) and `radii.tip_radius` 2.5-4.5 mm (a current-year oak shoot is
+5-9 mm across); DBH stays a target, so they trade trunk against branch
+thickness. Three seeds, overcast sky, droop from the added load.

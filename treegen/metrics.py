@@ -68,7 +68,79 @@ def tree_metrics(sk) -> dict:
         "fork_gap_outer": gap_outer,
         "limb_angle": lean,
         "limb_bend": bend,
+        "crown_openness": crown_openness(sk, first_fork),
     }
+
+
+# The winter reference photo (reference/quercus_robur_winter.jpg) shows the tree 440 px
+# tall; its crown, measured the same way, is 70% sky (69-72% across edge thresholds).
+OPENNESS_PX = 440
+OPENNESS_REFERENCE = 0.70
+
+
+def crown_openness(sk, crown_base=None, px: int = OPENNESS_PX, depth: float = 0.85) -> float:
+    """Share of the crown's side silhouette that is sky, as a photo of the tree would show it.
+
+    The skeleton is drawn side on (two views, averaged) at px pixels for its height, the
+    resolution of the reference photo. A branch thinner than a pixel adds coverage in
+    proportion to its width, as a fine twig reads grey; thicker wood fills the pixels it
+    crosses. Each pixel row from the crown top down through `depth` of the crown (to the
+    crown base, the first fork by default) spans from its outermost branch to the other;
+    openness is the uncovered share of all those spans. 0 is a solid crown.
+    """
+    H = float(sk.height)
+    if H <= 0 or sk.curve_count == 0:
+        return 0.0
+    base = H * 0.3 if crown_base is None else float(crown_base)
+    cell = H / px
+    ia, ib = [], []
+    for c in range(sk.curve_count):
+        a, b = sk.offsets[c], sk.offsets[c + 1]
+        ia.append(np.arange(a, b - 1))
+        ib.append(np.arange(a + 1, b))
+    ia, ib = np.concatenate(ia), np.concatenate(ib)
+    out = []
+    for axes in ([0, 1], [2, 1]):
+        P = sk.points[:, axes]
+        p0, p1 = P[ia], P[ib]
+        r = 0.5 * (sk.radius[ia] + sk.radius[ib])
+        seg = np.linalg.norm(p1 - p0, axis=1)
+        n = np.maximum(np.ceil(seg / (0.5 * cell)).astype(np.int64), 1)
+        rep = np.repeat(np.arange(len(seg)), n)
+        t = (np.arange(len(rep)) - np.repeat(np.cumsum(n) - n, n) + 0.5) / n[rep]
+        pts = p0[rep] + (p1[rep] - p0[rep]) * t[:, None]
+        rr, step = r[rep], (seg / n)[rep]
+        half = int(np.ceil(np.abs(pts[:, 0]).max() / cell)) + 2 if len(pts) else 2
+        rows = int(np.ceil(H / cell)) + 2
+        ix = np.floor(pts[:, 0] / cell).astype(np.int64) + half
+        iy = np.clip(np.floor(pts[:, 1] / cell).astype(np.int64), 0, rows - 1)
+        cov = np.zeros((rows, 2 * half + 1))
+        thin = 2 * rr < cell
+        np.add.at(cov, (iy[thin], ix[thin]), 2 * rr[thin] * step[thin] / (cell * cell))
+        cov = np.minimum(cov, 1.0)
+        k = np.ceil(rr[~thin] / cell).astype(np.int64)
+        tx, ty = ix[~thin], iy[~thin]
+        for kk in np.unique(k):                                       # stamp thick wood as discs
+            sel = k == kk
+            oy, ox = np.mgrid[-kk:kk + 1, -kk:kk + 1]
+            disc = ox * ox + oy * oy <= kk * kk
+            ox, oy = ox[disc], oy[disc]
+            yy = np.clip(ty[sel][:, None] + oy[None, :], 0, rows - 1)
+            xx = np.clip(tx[sel][:, None] + ox[None, :], 0, cov.shape[1] - 1)
+            cov[yy.ravel(), xx.ravel()] = 1.0
+        y_top = min(int(np.floor(H / cell)), rows - 1)
+        y_low = max(int(np.floor((H - depth * (H - min(base, H))) / cell)), 0)
+        filled = span = 0.0
+        for y in range(y_low, y_top + 1):
+            xs = np.flatnonzero(cov[y] > 0.3)
+            if len(xs) < 2:
+                continue
+            s = cov[y, xs[0]: xs[-1] + 1]
+            filled += float(s.sum())
+            span += len(s)
+        if span:
+            out.append(1.0 - filled / span)
+    return float(np.mean(out)) if out else 0.0
 
 
 def _limbs(sk, ratio: float = 0.2) -> tuple[float, float]:
