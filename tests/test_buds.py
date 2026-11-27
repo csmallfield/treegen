@@ -113,6 +113,25 @@ def test_shadow_propagation_darkens_the_inside_of_a_crown(bud_oak):
     assert g.stats["alive"] > 50 and g.exposure.min() < 0.1 < g.exposure.max()
 
 
+def test_overcast_sky_casts_slanting_shadows(bud_oak):
+    from treegen.core.buds import _Shadow, _sky
+    sky = _sky("overcast")
+    assert len(sky) == 13 and sum(w for _, w in sky) == pytest.approx(1.0)
+    assert all(abs(np.linalg.norm(d) - 1.0) < 1e-9 and d[1] > 0 for d, _ in sky)
+    # a dense crown 2 m across: straight below it, sideways light gets in; out to the side
+    # and below, only slanting shadows reach
+    xs = np.linspace(-1, 1, 9)
+    block = np.array([[x, y, z] for x in xs for z in xs for y in (4.0, 4.25, 4.5)])
+    under, beside = [0.0, 2.5, 0.0], [3.5, 2.5, 0.0]               # beside: past the vertical penumbra
+    zen, ovc = (_Shadow(block, 0.25, 0.1, 1.5, 10, s) for s in ("zenith", "overcast"))
+    pts = np.array([under, beside])
+    assert ovc.sample(pts)[0][0] > zen.sample(pts)[0][0]              # less shade straight below
+    shade = [sh.s[tuple(sh._index(pts)[1])] for sh in (zen, ovc)]
+    assert shade[0] == 0.0 and shade[1] > 0.0                         # only slanting shade reaches the side
+    g = grow_buds({**bud_oak, "buds": {**bud_oak["buds"], "shadow_sky": "overcast"}}, Scene(), 3, 20)
+    assert g.stats["alive"] > 50
+
+
 def test_growth_time_droop_bends_long_limbs_and_spares_the_trunk(bud_oak):
     from treegen.core.buds import _Grow, _sag
     # a vertical trunk of 10 nodes with a horizontal limb of 20 from its top

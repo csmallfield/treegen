@@ -90,6 +90,10 @@ SCHEMA: list[Param] = [
     P("buds", "shadow_a", 0.2, lo=0.001, hi=5, doc="a: shadow a bud casts on its own cell; b**-q of it q layers down"),
     P("buds", "shadow_b", 2.0, lo=1.01, hi=10, doc="b: how fast a bud's shadow fades with depth below it"),
     P("buds", "shadow_depth", 6, "int", lo=1, hi=20, doc="q_max: layers a bud's shadow reaches below it (the paper: 4-8)"),
+    P("buds", "shadow_sky", "zenith", "str", choices=("zenith", "overcast"),
+      doc="Where shadow-model light comes from: 'zenith' is the paper (shadows fall straight "
+          "down); 'overcast' is the CIE standard overcast sky in 13 directions, so shadows "
+          "slant and a bud at the crown edge sees sky beside it"),
     P("buds", "resource_per_light", 2.0, lo=0.1, hi=20,
       doc="alpha: growth resource the tree gets per unit of light its buds gather"),
     P("buds", "apical_control", 0.5, lo=0, hi=1,

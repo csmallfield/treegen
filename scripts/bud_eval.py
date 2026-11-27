@@ -63,6 +63,14 @@ def _run(job):
     return age, m, "", dt
 
 
+def _value(text):
+    """A --set value: JSON (numbers, lists, quoted strings), else the text as a string."""
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        return text
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--species", default=str(ROOT / "species" / "quercus_buds.toml"))
@@ -76,7 +84,7 @@ def main(argv=None):
     overrides = []
     if args.calib:
         overrides += list(json.loads(Path(args.calib).read_text())[args.rank]["params"].items())
-    overrides += [(k.strip(), json.loads(v)) for k, v in (s.split("=", 1) for s in args.set)]
+    overrides += [(k.strip(), _value(v)) for k, v in (s.split("=", 1) for s in args.set)]
     ages = [float(a) for a in args.ages.split(",")]
     if args.png:
         Path(args.png).parent.mkdir(parents=True, exist_ok=True)

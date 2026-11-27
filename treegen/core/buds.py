@@ -155,18 +155,53 @@ def _field(params, scene, pos, leafy, hscale, cell):
                             L["ray_count"], L["sky_bias"], hscale)
 
 
-class _Shadow:
-    """The paper's shadow propagation (Palubicki et al. 2009, section 4.1).
+def _sky(name):
+    """Sky directions (unit vectors, y up) and weights summing to 1 for the shadow model.
 
-    Space is a grid of cells. A bud in cell (I, J, K) adds a * b**-q of shadow to the
-    cells (I +- p, J - q, K +- p) for q = 0..q_max and p = 0..q: a square pyramid of
-    penumbra below it. A bud's exposure is max(C - s + a, 0) with C = 1, the + a
-    cancelling its own shadow, and its best direction of growth is down the shadow
-    gradient. The pyramids are summed layer by layer with box sums, so the cost is
-    proportional to the grid, not to buds times pyramid size.
+    'zenith' is the paper: all light from straight up. 'overcast' is the CIE standard
+    overcast sky, radiance (1 + 2 sin e) / 3 at elevation e, so the zenith is three times
+    as bright as the horizon. The sky is split into a cap above 60 deg (one direction
+    at the zenith) and two rings, 30-60 deg and 0-30 deg (six directions each, at 45 and
+    15 deg, the lower ring turned half a step). Each direction carries what its patch
+    delivers to a level leaf: radiance x cos(zenith angle) x solid angle.
+    """
+    if name == "zenith":
+        return [((0.0, 1.0, 0.0), 1.0)]
+    if name != "overcast":
+        raise ValueError(f"unknown shadow sky {name!r}")
+
+    def patch(e0, e1, n=4000):                     # integral of L(e) sin(e) cos(e) de over the band
+        e = np.linspace(math.radians(e0), math.radians(e1), n)
+        return float(np.trapezoid((1 + 2 * np.sin(e)) / 3 * np.sin(e) * np.cos(e), e))
+
+    dirs = [((0.0, 1.0, 0.0), patch(60, 90))]
+    for elev, (e0, e1), turn in ((45.0, (30, 60), 0.0), (15.0, (0, 30), 0.5)):
+        w = patch(e0, e1) / 6
+        e = math.radians(elev)
+        for k in range(6):
+            az = 2 * math.pi * (k + turn) / 6
+            dirs.append(((math.cos(e) * math.cos(az), math.sin(e), math.cos(e) * math.sin(az)), w))
+    total = sum(w for _, w in dirs)
+    return [(d, w / total) for d, w in dirs]
+
+
+class _Shadow:
+    """The paper's shadow propagation (Palubicki et al. 2009, section 4.1), cast from the sky.
+
+    Space is a grid of cells. With the paper's light from straight up, a bud in cell
+    (I, J, K) adds a * b**-q of shadow to the cells (I +- p, J - q, K +- p) for
+    q = 0..q_max and p = 0..q: a square pyramid of penumbra below it. With a sky of
+    several directions, each direction casts its own pyramid, sheared away from that
+    part of the sky: t cells along the ray (q layers down, t = q / sin(elevation), up to
+    q_max), centred t * the ray's horizontal step off the bud, half-width t, fading as
+    b**-t, weighted by that direction's share of the sky. A bud at the crown's edge then
+    sees open sky beside it. Exposure is max(C - s + a, 0) with C = 1, the + a
+    cancelling a bud's own shadow, and its best direction of growth is down the shadow
+    gradient. The pyramids are summed with box sums over each layer, shared by every
+    direction, so the cost is proportional to the grid, not to buds times pyramid size.
     """
 
-    def __init__(self, bud_pos, cell, a, b, q_max):
+    def __init__(self, bud_pos, cell, a, b, q_max, sky="zenith"):
         self.cell, self.a = cell, a
         lo = bud_pos.min(0) - (q_max + 2) * cell
         hi = bud_pos.max(0) + (q_max + 2) * cell
@@ -176,21 +211,37 @@ class _Shadow:
         idx = self._index(bud_pos, shape)
         count = np.zeros(shape, np.float64)
         np.add.at(count, (idx[:, 0], idx[:, 1], idx[:, 2]), 1.0)
-        # integral image over x and z of every layer, for (2q+1)^2 box sums
-        integ = np.zeros((shape[0] + 1, shape[1], shape[2] + 1))
-        integ[1:, :, 1:] = count.cumsum(0).cumsum(2)
-        s = np.zeros(shape, np.float64)
         nx, ny, nz = shape
-        for q in range(q_max + 1):
-            i0 = np.clip(np.arange(nx) - q, 0, nx)
-            i1 = np.clip(np.arange(nx) + q + 1, 0, nx)
-            k0 = np.clip(np.arange(nz) - q, 0, nz)
-            k1 = np.clip(np.arange(nz) + q + 1, 0, nz)
-            box = (integ[i1][:, :, k1] - integ[i0][:, :, k1] - integ[i1][:, :, k0] + integ[i0][:, :, k0])
-            if q == 0:
-                s += a * box
-            elif q < ny:
-                s[:, : ny - q, :] += a * b ** (-q) * box[:, q:, :]   # cast onto the layer q below
+        # integral image over x and z of every layer, padded with its edge values by q_max on
+        # both sides, so a (2h+1)^2 box sum clipped at the grid edge is four slices
+        integ = np.zeros((nx + 1, ny, nz + 1))
+        integ[1:, :, 1:] = count.cumsum(0).cumsum(2)
+        P = q_max
+        padded = np.pad(integ, ((P, P), (0, 0), (P, P)), mode="edge")
+        boxes = {}
+
+        def box(h):
+            if h not in boxes:
+                i1, i0 = slice(P + h + 1, P + h + 1 + nx), slice(P - h, P - h + nx)
+                k1, k0 = slice(P + h + 1, P + h + 1 + nz), slice(P - h, P - h + nz)
+                boxes[h] = padded[i1, :, k1] - padded[i0, :, k1] - padded[i1, :, k0] + padded[i0, :, k0]
+            return boxes[h]
+
+        s = a * box(0)                                  # every bud's own cell, from every direction
+        for (ux, uy, uz), w in _sky(sky):
+            for q in range(1, ny):
+                t = q / uy                              # cells along the ray to the layer q below
+                if t > q_max + 1e-9:
+                    break
+                h = min(int(round(t)), q_max)
+                dx, dz = int(round(t * ux)), int(round(t * uz))
+                # cast onto the layer q below, displaced away from this part of the sky:
+                # s[x, y, z] gets the box around the cell (x + dx, y + q, z + dz)
+                xs, xd = slice(max(0, -dx), min(nx, nx - dx)), slice(max(0, dx), min(nx, nx + dx))
+                zs, zd = slice(max(0, -dz), min(nz, nz - dz)), slice(max(0, dz), min(nz, nz + dz))
+                if xs.start >= xs.stop or zs.start >= zs.stop:
+                    break
+                s[xs, : ny - q, zs] += w * a * b ** (-t) * box(h)[xd, q:, zd]
         self.s, self.shape = s, shape
 
     def _index(self, pts, shape=None):
@@ -224,7 +275,8 @@ def _light(params, scene, pos, leafy, bud_nodes, hscale, model):
     B = params["buds"]
     pts = pos[bud_nodes]
     if model == "shadow":
-        sh = _Shadow(pts, B["shadow_cell"], B["shadow_a"], B["shadow_b"], int(B["shadow_depth"]))
+        sh = _Shadow(pts, B["shadow_cell"], B["shadow_a"], B["shadow_b"], int(B["shadow_depth"]),
+                     B["shadow_sky"])
         q, v = sh.sample(pts)
         if scene.neighbours:
             nb = _field(params, scene, pos, np.zeros(len(pos), bool), hscale, max(MIN_CELL, B["shoot_length"] * 1.5))
@@ -656,7 +708,7 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None) 
         hs = age_state(params, float(age)).height_mult
         if model == "shadow":                     # shadow from the live buds, read at every node
             sh = _Shadow(live_bud_pos, B["shadow_cell"], B["shadow_a"], B["shadow_b"],
-                         int(B["shadow_depth"]))
+                         int(B["shadow_depth"]), B["shadow_sky"])
             expo, ldir = sh.sample(pos)
             stats["grid"] = list(sh.shape)
         else:

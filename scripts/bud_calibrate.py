@@ -2,6 +2,7 @@
 
     python scripts/bud_calibrate.py --samples 120 --out out/buds/calib.json
     python scripts/bud_calibrate.py --around out/buds/calib.json --top 5 --local 0.5
+    python scripts/bud_calibrate.py --fix buds.shadow_sky=overcast --workers 16
 
 Each sample grows the oak at 20, 80 and 200 years (open field) and scores it on log
 errors against the targets below, so a factor of two either way costs the same.
@@ -158,6 +159,8 @@ def main(argv=None):
     ap.add_argument("--local", type=float, default=0.5, help="share of samples drawn near them")
     ap.add_argument("--spread", type=float, default=0.12, help="perturbation, as a fraction of each range")
     ap.add_argument("--weights", default="even", choices=sorted(WEIGHT_PRESETS), help="error weighting preset")
+    ap.add_argument("--fix", action="append", default=[], metavar="GROUP.NAME=VALUE",
+                    help="hold a parameter at this value in every sample (JSON, else a string)")
     args = ap.parse_args(argv)
     rng = random.Random(args.seed)
     bases = []
@@ -169,6 +172,17 @@ def main(argv=None):
             jobs.append((_near(rng, rng.choice(bases), args.spread), args.species, args.weights))
         else:
             jobs.append((_sample(rng), args.species, args.weights))
+    fixed = {}
+    for item in args.fix:
+        k, v = item.split("=", 1)
+        try:
+            fixed[k.strip()] = json.loads(v)
+        except json.JSONDecodeError:
+            fixed[k.strip()] = v
+    for sets, *_ in jobs:
+        for k in fixed:
+            sets.pop(k, None)                       # held, not searched
+        sets.update(fixed)
     results = []
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
         for i, (sets, err, detail, dt) in enumerate(pool.map(_score, jobs), 1):
