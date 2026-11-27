@@ -780,3 +780,33 @@ downward pull, but now finds real trees at 0. By eye (`out/sky/calib13.png`):
 None has the reference's few massive spidering limbs at 200 years, and none
 beats the favourite at 80. Rank 0 shows the score and the eye disagreeing: it
 meets width and limb angle at 200 years by flattening.
+
+**What still pulled shoots sideways (same day).** An upright sapling (tropism
+0.4) lost 60% of its nodes to shedding at year 7, and at year 4, with 25
+nodes, its buds already averaged half light. Cause: the paper's 45 deg
+penumbra is its stand-in for light from the whole sky, and the first overcast
+version gave each of its 13 directions that same cone, counting the sky's spread
+twice. Every shoot sat under a wide penumbra of its own buds, a vertical shoot
+(3-4 buds per 0.35 m cell, stacked) most of all. Each direction now spreads only
+as wide as a cone with its own patch's solid angle (30 deg cap, 20 and 24 deg
+rings); the zenith sky keeps the paper's cone.
+
+Live nodes at 40 years, reference parameters, six seeds:
+
+| Tropism | Vertical shadows | Overcast, patch-wide cones |
+| --- | --- | --- |
+| 0 | 370-1,400 (barely growing) | 54,000-66,000 |
+| 0.2 | collapsed on 4 of 6 | 5,700-10,000, none collapsed |
+| 0.3 | collapsed on 5 of 6 | collapsed on 2 of 6 |
+
+Upright oaks grow now. With the reference parameters every tree is far too
+dense and forks near the ground: the narrow cones cast much less shade than
+those parameters were calibrated for (`out/sky/cones.png`). Tropism 0.3 is
+still a knife edge.
+
+Tried and dropped: casting shade from foliage only (last season's shoots and
+axis ends, as the occlusion field does) instead of from every bud, dormant
+lateral buds included. No reliable gain, and worse at tropism 0.3.
+
+Next: recalibration (calib14) for the corrected sky, with tropism up to 0.3 and
+`shadow_a` up to 0.3.

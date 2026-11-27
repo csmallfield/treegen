@@ -26,14 +26,14 @@ ROOT = Path(__file__).resolve().parents[1]
 
 # name: (low, high, log-scale)
 SPACE = {
-    "buds.shadow_a": (0.02, 0.15, True),
+    "buds.shadow_a": (0.02, 0.3, True),            # narrow sky cones cast less shade than one 45 deg cone
     "buds.shed_threshold": (0.12, 0.35, False),
     "buds.apical_control": (0.46, 0.54, False),
     "buds.apical_control_old": (0.42, 0.50, False),
     "buds.resource_per_light": (2.5, 6.0, True),
     "buds.shadow_depth": (3, 12, False),
     "buds.shadow_b": (1.6, 2.4, False),
-    "buds.tropism": (0.0, 0.15, False),           # oak shoots grow up; spread comes from droop
+    "buds.tropism": (0.0, 0.3, False),            # oak shoots grow up; spread comes from droop
     "buds.wood_set": (0.1, 0.6, False),
     "buds.max_path": (50.0, 90.0, False),
     "buds.respiration": (0.001, 0.05, True),
