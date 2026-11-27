@@ -810,3 +810,20 @@ lateral buds included. No reliable gain, and worse at tropism 0.3.
 
 Next: recalibration (calib14) for the corrected sky, with tropism up to 0.3 and
 `shadow_a` up to 0.3.
+
+**calib14** (140 samples, overcast sky with patch-wide cones, tropism 0-0.3,
+`shadow_a` 0.02-0.3, 30% near calib13's best five). Only 12 grew a viable
+tree; most ran away into overgrowth, so the viable band is now narrow. By eye
+(`out/sky/calib14.png`):
+
+- **Rank 0, tropism 0** (no downward pull): at 80 years an open oak with a clear
+  trunk to about 2 m and spreading limbs, close to the winter photo; at 200 years
+  heavy limbs radiating from a short trunk, the nearest yet to
+  `200_year_oak.jpg`. Weak points: short (17.8 m at both 80 and 200 years, so
+  height stops after 80) and a 1.7 m first fork.
+- Ranks 1 and 2 (tropism 0.30 and 0.18) are reasonable at 80 years but dense
+  domes at 200 (450 k and 725 k live nodes): upright trees grow now, but shed too
+  little when old.
+- Rank 4 overgrows.
+
+The best tree no longer needs a negative tropism. Not yet adopted.
