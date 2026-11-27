@@ -862,3 +862,19 @@ nearest yet to `200_year_oak.jpg`'s structure, and nothing collapses; 19.7 m at
 200 years, a little narrower at 80. Without reaction wood the old crown becomes a
 dense mass. Adding stricter shedding with no reaction wood gives long low sweeping
 limbs (valley-oak sprawl), still dense. Single seed so far.
+
+**Every calibration so far scored one tree (seed 42).** On six seeds
+(`out/seeds/ref.png`) the adopted oak is good at 80 years on all of them, but
+seed 42 is its least dense old tree: the others carry 96-137 k live nodes at 200
+years against 64 k, and three of six fork at 0.4 m. With droop from the added
+load (`wood_set` 2, `out/seeds/added2.png`) four of the six old trees are open,
+with distinct heavy limbs (53-67 k); seeds 1 and 2 stay dense and fork at
+0.3 m. So the droop correction holds across seeds; it looked marginal only
+because seed 42 is the reference's best tree. The common failure left is a first
+fork near the ground.
+
+`bud_eval.py --seed` grows another tree; `bud_calibrate.py --seeds 42,1,3` scores
+each sample as the mean over several trees and fails it if any one fails, and
+with `--fix buds.droop_load=added` searches `wood_set` over 0.5-3. calib15 runs
+that: three seeds, overcast sky, droop from the added load, half the samples near
+the adopted oak and its `wood_set` 2 variant.

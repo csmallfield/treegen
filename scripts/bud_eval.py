@@ -33,7 +33,7 @@ TARGETS = {          # age: (DBH m, height range m)
 
 
 def _run(job):
-    species, overrides, scene_name, age, png = job
+    species, overrides, scene_name, age, png, seed = job
     sys.path.insert(0, str(ROOT))
     from treegen.core.buds import grow_buds
     from treegen.metrics import tree_metrics
@@ -47,13 +47,13 @@ def _run(job):
     p = validate(p, "--set")
     t = time.perf_counter()
     try:
-        g = grow_buds(p, load_scene(ROOT / "scenes" / f"{scene_name}.toml"), 42, age)
+        g = grow_buds(p, load_scene(ROOT / "scenes" / f"{scene_name}.toml"), seed, age)
     except RuntimeError as e:
         return age, None, str(e), time.perf_counter() - t
     dt = time.perf_counter() - t
     if g.stats["alive"] < 20:
         return age, None, f"stalled at {g.stats['alive']} live nodes", dt
-    sk = assemble_skeleton(g, p, 42)
+    sk = assemble_skeleton(g, p, seed)
     m = tree_metrics(sk)
     m.update(live=g.stats["alive"], total=g.stats["nodes"])
     if png:
@@ -80,6 +80,7 @@ def main(argv=None):
     ap.add_argument("--png", help="write a side-view silhouette per age with this path prefix")
     ap.add_argument("--calib", help="take parameters from a bud_calibrate.py result file")
     ap.add_argument("--rank", type=int, default=0, help="which result in --calib (0 = best)")
+    ap.add_argument("--seed", type=int, default=42, help="tree seed (calibration scores seed 42)")
     args = ap.parse_args(argv)
     overrides = []
     if args.calib:
@@ -89,7 +90,7 @@ def main(argv=None):
     if args.png:
         Path(args.png).parent.mkdir(parents=True, exist_ok=True)
 
-    jobs = [(args.species, overrides, args.scene, a, args.png) for a in ages]
+    jobs = [(args.species, overrides, args.scene, a, args.png, args.seed) for a in ages]
     with ProcessPoolExecutor(max_workers=len(jobs)) as pool:
         results = list(pool.map(_run, jobs))
 

@@ -110,7 +110,7 @@ def _targets(preset):
 
 
 def _score_one(job):
-    sets, species, preset = job
+    sets, species, preset, seeds = job
     targets_all, weights = _targets(preset)
     sys.path.insert(0, str(ROOT))
     from treegen.core.buds import grow_buds
@@ -124,27 +124,41 @@ def _score_one(job):
         p[g][n] = value
     p = validate(p, "calibrate")
     t = time.perf_counter()
-    err, detail = 0.0, {}
-    for age, targets in targets_all.items():
-        try:
-            g = grow_buds(p, Scene(), 42, age)
-        except RuntimeError:
-            return sets, 99.0, {"failed": f"too many nodes by {age:g} y"}, time.perf_counter() - t
-        if g.stats["alive"] < 50 or g.stats["alive"] > MAX_LIVE[age]:
-            return sets, 50.0, {"failed": f"{g.stats['alive']} live nodes at {age:g} y"}, time.perf_counter() - t
-        m = tree_metrics(assemble_skeleton(g, p, 42))
-        for key, target in targets.items():
-            v = m[key]
-            if key == "limb_angle":
-                e = (v - target) / ANGLE_SCALE
-            elif key in ("first_fork", "fork_gap_inner"):                 # a limb can droop below 0
-                e = math.log((max(v, 0.0) + 0.5) / (target + 0.5))
-            else:
-                e = math.log(max(v, 1e-3) / target)
-            err += weights.get((age, key), 1.0) * e * e
-            detail[f"{key}@{age:g}"] = round(v, 2)
-        detail[f"live@{age:g}"] = g.stats["alive"]
+    # every seed is a different tree of the same settings; the error is their mean, and a
+    # sample fails if any of them fails, so a search cannot win on one lucky tree
+    err, sums = 0.0, {}
+    for seed in seeds:
+        for age, targets in targets_all.items():
+            try:
+                g = grow_buds(p, Scene(), seed, age)
+            except RuntimeError:
+                return sets, 99.0, {"failed": f"too many nodes by {age:g} y, seed {seed}"}, time.perf_counter() - t
+            if g.stats["alive"] < 50 or g.stats["alive"] > MAX_LIVE[age]:
+                return (sets, 50.0, {"failed": f"{g.stats['alive']} live nodes at {age:g} y, seed {seed}"},
+                        time.perf_counter() - t)
+            e_seed, d_seed = _errors(tree_metrics(assemble_skeleton(g, p, seed)), targets, weights, age)
+            err += e_seed / len(seeds)
+            d_seed[f"live@{age:g}"] = g.stats["alive"]
+            for k, v in d_seed.items():
+                sums[k] = sums.get(k, 0.0) + v / len(seeds)
+    detail = {k: round(v, 2) for k, v in sums.items()}
     return sets, err, detail, time.perf_counter() - t
+
+
+def _errors(m, targets, weights, age):
+    """Weighted squared log errors of one tree's metrics at one age, and the metrics used."""
+    err, detail = 0.0, {}
+    for key, target in targets.items():
+        v = m[key]
+        if key == "limb_angle":
+            e = (v - target) / ANGLE_SCALE
+        elif key in ("first_fork", "fork_gap_inner"):                 # a limb can droop below 0
+            e = math.log((max(v, 0.0) + 0.5) / (target + 0.5))
+        else:
+            e = math.log(max(v, 1e-3) / target)
+        err += weights.get((age, key), 1.0) * e * e
+        detail[f"{key}@{age:g}"] = float(v)
+    return err, detail
 
 
 def main(argv=None):
@@ -159,19 +173,24 @@ def main(argv=None):
     ap.add_argument("--local", type=float, default=0.5, help="share of samples drawn near them")
     ap.add_argument("--spread", type=float, default=0.12, help="perturbation, as a fraction of each range")
     ap.add_argument("--weights", default="even", choices=sorted(WEIGHT_PRESETS), help="error weighting preset")
+    ap.add_argument("--seeds", default="42", help="tree seeds each sample is grown with, e.g. 42,1,3")
     ap.add_argument("--fix", action="append", default=[], metavar="GROUP.NAME=VALUE",
                     help="hold a parameter at this value in every sample (JSON, else a string)")
     args = ap.parse_args(argv)
     rng = random.Random(args.seed)
+    seeds = tuple(int(x) for x in args.seeds.split(","))
+    if any(item.replace(" ", "") == "buds.droop_load=added" for item in args.fix):
+        # droop from the added load: wood_set is physical, 1 elastic and up to 3 with creep
+        SPACE["buds.wood_set"] = (0.5, 3.0, False)
     bases = []
     if args.around:
         bases = [r["params"] for r in json.loads(Path(args.around).read_text())[: args.top]]
     jobs = []
     for i in range(args.samples):
         if bases and rng.random() < args.local:
-            jobs.append((_near(rng, rng.choice(bases), args.spread), args.species, args.weights))
+            jobs.append((_near(rng, rng.choice(bases), args.spread), args.species, args.weights, seeds))
         else:
-            jobs.append((_sample(rng), args.species, args.weights))
+            jobs.append((_sample(rng), args.species, args.weights, seeds))
     fixed = {}
     for item in args.fix:
         k, v = item.split("=", 1)
