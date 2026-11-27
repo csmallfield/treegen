@@ -827,3 +827,38 @@ tree; most ran away into overgrowth, so the viable band is now narrow. By eye
 - Rank 4 overgrows.
 
 The best tree no longer needs a negative tropism. Not yet adopted.
+
+**Adopted (2026-11-27):** calib14 rank 0, chosen by the user by eye ("gorgeous" at
+80 years; the 200-year structure good but a little too dense in fine branches,
+as if gravity should act on it more). A season in which no bud broke used to skip
+the season's droop and shed-wood archiving; fixed (it never happened to the new
+oak, whose numbers are unchanged).
+
+**Height stops after 80 years.** Turning off any one of the height limit, the
+path limit, upkeep, or apical control's decline with age lets it grow on (to
+20-35 m at 200 years), and each also overgrows the tree (260-380 k live nodes
+against 64 k). No single mechanism is wrong; the budget as a whole is tight.
+The height limit is the most direct: `max_height` 45 m leaves light at 18 m worth
+60%.
+
+**One change at a time** (`out/h/variants.png`): a stricter shedding threshold
+(0.30) is the only change that thins the old crown (41 k live nodes) and keeps
+height (18.9 m). Shorter bud life makes it denser. More `wood_set` does not
+make limbs sag gracefully; old limbs collapse onto the ground (limb angle
+94-104 deg at 0.4-0.6).
+
+**Droop was re-bending the whole load every season.** `_sag` bent each segment by
+the elastic bend of its total load, again every year, so a constant load kept
+bending a limb for 200 years; reaction wood had been hiding it. Real wood lays
+each year's ring on the bent limb and locks the shape in (Fournier et al. 1991),
+so only the moment added since last season bends it further.
+`buds.droop_load = "added"` does that (default `"total"`). `wood_set` is then
+physical: 1 is elastic, and 2-3 covers creep in wet wood (timber codes take a
+creep factor of about 2 for wet service).
+
+Results (`out/h/droop.png`): `added` with `wood_set` 2 opens the old crown
+(53 k live nodes), with heavy limbs arching out and turning up at the ends, the
+nearest yet to `200_year_oak.jpg`'s structure, and nothing collapses; 19.7 m at
+200 years, a little narrower at 80. Without reaction wood the old crown becomes a
+dense mass. Adding stricter shedding with no reaction wood gives long low sweeping
+limbs (valley-oak sprawl), still dense. Single seed so far.
