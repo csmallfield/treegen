@@ -1081,3 +1081,47 @@ Checks:
   little denser, but the cell no longer acts like a growth setting.
 - `bud_calibrate.py` no longer searches `shadow_cell`, so the light settings are a, b
   and depth in a fixed unit.
+
+## 24. Calibrating shape only (calib18, 2026-11-28)
+
+The second conclusion of section 23, run: 120 samples (60% near the adopted oak,
+spread 0.15) over the seven shape settings only, `apical_control` 0.46-0.57,
+`apical_control_old` 0.36-0.52, `tropism` 0-0.12, `light_weight` 0-0.3, `wood_set`
+0.08-0.45, `reaction_wood` 0.2-2.0, `branching_angle` 30-50. The light (a, b, depth,
+scale, cell) and the budget stay at the adopted oak's. Each sample is the mean over
+seeds 42, 1 and 3, weights `oak`. `out/buds/calib18.json`, 2 h 45 on 16 workers.
+
+- 82 of 120 grew a tree. Even with the light fixed, a third stall or run away, all
+  near the edges of `apical_control`.
+- Error: best 6.39, then 6.90, 6.92. The adopted oak scores about 10.3 on the same
+  terms (20-year terms left out).
+- The search left `tropism` and `light_weight` at or near 0 in every top rank: it was
+  free to turn them up and did not. The score does not count rods, and they do not
+  cost it anything.
+
+Ranks 0-2 on seeds 42, 1 and 3 at 80 and 200 years (`out/seeds/calib18_r{0,1,2}.png`)
+and rods at 80 years (`out/seeds/calib18_rods.png`):
+
+| | ac / ac_old | wood_set | rw | angle | h80 | h200 | open 80/200 | rods 80 (42/1/3) |
+|---|---|---|---|---|---|---|---|---|
+| adopted oak | 0.531 / 0.481 | 0.215 | 0.65 | 39.0 | 18.6 | 18.4 | 0.35 / 0.22 | 4 / 7 / 4 |
+| rank 0 | 0.567 / 0.484 | 0.237 | 1.01 | 35.6 | 26.1 | 25.6 | 0.45 / 0.44 | -- |
+| rank 1 | 0.532 / 0.513 | 0.136 | 0.73 | 36.4 | 21.6 | 24.0 | 0.40 / 0.34 | 21 / 7 / 26 |
+| rank 2 | 0.541 / 0.490 | 0.114 | 0.92 | 37.1 | 21.6 | 21.4 | 0.36 / 0.27 | 19 / 20 / 13 |
+
+- Rank 0 wins on openness by falling apart: at 80 years it is a tall open oval, but
+  by 200 the limbs lie on the ground (limb angle 82) under a bare whip of a leader on
+  every seed. `apical_control` 0.567 is at the edge of the pole regime (section 23).
+  The score cannot tell an open crown from a collapsed one.
+- Rank 1 is the most alike across seeds: an upright oval at 80 years, a broad dome
+  23-25 m tall at 200 (wider than the target, 42-45 m), still dense in the outer
+  shell. It is the adopted oak with more old-tree apical control (0.51) and less
+  droop (`wood_set` 0.14), and the lower droop straightens the limbs: 3x the rods.
+- Rank 2 looks like the adopted oak with stray whips at 200 and 3x the rods.
+
+Nothing adopted. With the light fixed, the shape settings give some height at 200
+(`apical_control_old` up) and some openness, but only by taking away droop, and less
+droop is what makes rods while steering stays off. The two levers that removed rods
+in section 23 (`tropism` 0.05, `light_weight` 0.1) are never chosen, because the score
+does not see rods. Next: score rods (or limb straightness) directly, or fix `tropism`
+and `light_weight` at those values and search the rest.
