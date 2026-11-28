@@ -1171,3 +1171,38 @@ rather than dead, against 7-10k under the sky, and its bound is relaxed to 500.
 A pattern across both runs: high `apical_control` with high `apical_control_old`
 gives the whip leader and collapsing limbs at 200 years; the good old crowns all have
 `apical_control_old` well below `apical_control`.
+
+## 26. Thickening the 80-year tree around calib19 rank 3 (2026-11-28)
+
+Rank 3 is kept as `species/quercus_buds_calib19r3.toml`. One change at a time around
+it, seeds 42, 1 and 3 at 20 and 80 years (`out/oat2`). Rank 3 at 80: DBH 0.53 m,
+width 14.7 m, openness 0.46, 12k live tips (targets 0.64 m and 25 m).
+
+- Help: `shed_threshold` 0.20-0.22 (DBH +0.09-0.16, width +2-3 m, openness -0.10-0.14,
+  rods +1) and `branching_angle` 42-47 (DBH +0.16, width +1.5, openness -0.08-0.11,
+  rods +0.7). `shoot_length` 0.12 is a much bigger tree (DBH +0.41, width +7.4) but
+  dense (openness -0.19) with 4 rods.
+- Hurt: `resource_per_light` up (3.2, 3.5) makes the tree smaller, more tips shaded
+  and shed; lower `apical_control` (0.50, 0.52), lower `apical_control_old`, more
+  `light_weight` (0.2) or `tropism` (0.08) all shrink it.
+- Neutral: `reaction_wood`, `wood_set`, `max_path`, `respiration` within noise.
+
+Combinations at 80 and 200 years (`out/oat3`; three-seed means):
+
+| | h80 | d80 | w80 | open80 | rods80 | d200 | w200 | open200 | angle200 | rods200 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| rank 3 | 17.8 | 0.53 | 14.7 | 0.46 | 0 | 1.30 | 32.0 | 0.35 | 47 | 0 |
+| angle 45 | 19.7 | 0.63 | 16.9 | 0.37 | 2.0 | 1.32 | 35.4 | 0.29 | 52 | 1.7 |
+| shed 0.22 | 20.0 | 0.62 | 17.7 | 0.36 | 1.0 | 1.31 | 39.2 | 0.26 | 54 | 1.3 |
+| shed 0.22 + angle 42 | 20.4 | 0.76 | 15.9 | 0.33 | 1.0 | 1.29 | 37.5 | 0.25 | 58 | 2.0 |
+| shed 0.20 + angle 42 | 20.3 | 0.85 | 16.8 | 0.29 | 2.7 | 1.54 | 40.1 | 0.24 | 61 | 1.0 |
+| shoot 0.11 | 20.1 | 0.74 | 18.2 | 0.34 | 1.7 | 1.57 | 43.8 | 0.27 | 63 | 1.7 |
+| shed 0.22 + shoot 0.11 | 21.5 | 0.91 | 18.4 | 0.29 | 2.3 | 2.00 | 43.2 | 0.24 | 70 | 2.0 |
+
+By eye (`out/seeds/r3_variants_a{80,200}.png`): `branching_angle` 45 gives the
+fullest, roundest 80-year crown on all three seeds and straightens the leaning bases;
+its 200-year crown keeps rank 3's structure but is denser. `shed_threshold` 0.22 is
+similar at 80 and denser at 200; `shoot_length` 0.11 is dense at 200 with limbs on the
+ground. No change reaches the 25 m width at 80 (all stop near 18 m), and every change
+that thickens the young tree also fills in the old one: the young tree's vigour and
+the old tree's openness still move together.
