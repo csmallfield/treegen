@@ -1206,3 +1206,22 @@ similar at 80 and denser at 200; `shoot_length` 0.11 is dense at 200 with limbs 
 ground. No change reaches the 25 m width at 80 (all stop near 18 m), and every change
 that thickens the young tree also fills in the old one: the young tree's vigour and
 the old tree's openness still move together.
+
+## 27. Adopted: calib19 rank 3 with a 45 degree branching angle (2026-11-28)
+
+`species/quercus_buds.toml` is now calib19 rank 3 with `branching_angle` 45:
+`apical_control` 0.5573, `apical_control_old` 0.4202, `wood_set` 0.1951,
+`reaction_wood` 0.3592, `light_weight` 0.1, `tropism` 0.05, the rest as calib14 rank 0.
+Chosen by eye from section 26: the fullest 80-year crown, at the cost of a denser
+200-year crown and one or two rods. Rank 3 as calibrated stays in
+`species/quercus_buds_calib19r3.toml`.
+
+Two mechanism tests had leaned on the old oak's settings:
+
+- `plain()` now also sets `light_weight` 0, since steering is one of the later
+  additions it switches off.
+- The respiration test now runs with shedding off. With shedding on, the tree without
+  upkeep grows more, shades and sheds more, and which of the two ends with more live
+  nodes depends on the seed (it flipped on seeds 1, 3 and 42 at most ages from 6 to 40).
+  With shedding off, upkeep leaves fewer live nodes on every seed tried (at 40 years:
+  3000 against 12000 on seed 3).

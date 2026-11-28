@@ -28,8 +28,8 @@ def calib11(p, **buds):
 
 def plain(p, **buds):
     """The bud oak with the later additions off, so a test sees one mechanism at a time."""
-    base = {"tropism": 0.1, "bud_life": 0, "wood_set": 0.0, "reaction_wood": 0.0, "respiration": 0.0,
-            "max_path": 0.0}
+    base = {"tropism": 0.1, "light_weight": 0.0, "bud_life": 0, "wood_set": 0.0, "reaction_wood": 0.0,
+            "respiration": 0.0, "max_path": 0.0}
     return {**p, "buds": {**p["buds"], **base, **buds}}
 
 
@@ -233,7 +233,10 @@ def test_droop_from_added_load_bends_a_constant_load_once(bud_oak):
 
 
 def test_respiration_levels_off_growth(bud_oak):
-    free, costly = plain(bud_oak, respiration=0.0), plain(bud_oak, respiration=0.05)
+    # shedding off: with it on, the free tree's extra growth shades and sheds itself, and which
+    # tree ends with more live nodes is down to the seed
+    free = plain(bud_oak, respiration=0.0, shed_threshold=0.0)
+    costly = plain(bud_oak, respiration=0.05, shed_threshold=0.0)
     a, b = grow_buds(free, Scene(), 3, 40), grow_buds(costly, Scene(), 3, 40)
     assert b.stats["alive"] < a.stats["alive"]                      # upkeep leaves less to grow with
 

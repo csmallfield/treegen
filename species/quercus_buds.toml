@@ -11,8 +11,8 @@ max_age = 200
 model = "buds"
 
 [buds]
-# calibrated by scripts/bud_calibrate.py over 20, 80 and 200 years with the `oak` weighting,
-# under the overcast sky (calib14 rank 0; docs/BUD_BACKEND_DESIGN.md section 21)
+# calib19 rank 3 (docs/BUD_BACKEND_DESIGN.md sections 25-27): calib14 rank 0 with steering on
+# and its shape settings recalibrated, then branching_angle opened to 45 for a fuller 80-year crown
 light_model = "shadow"      # the paper's shadow propagation
 shadow_sky = "overcast"     # cast from 13 sky directions, CIE standard overcast sky
 shadow_a = 0.1016
@@ -22,20 +22,20 @@ shadow_scale = 0.3291       # m: the size the shadow is measured in (fades as sh
 shadow_cell = 0.3291        # m: grid resolution only; finer is slower, much the same tree; keep <= scale
 shoot_length = 0.1          # m of internode per unit of resource
 resource_per_light = 2.8984
-apical_control = 0.5308
-apical_control_old = 0.4812
+apical_control = 0.5573
+apical_control_old = 0.4202
 shed_threshold = 0.25
 max_height = 45.0           # m; hydraulic limit by height
 max_path = 66.5799          # m; hydraulic limit by path length from the root
 respiration = 0.0176        # maintenance upkeep per metre of sapwood path
-wood_set = 0.2154           # growth-time droop
-reaction_wood = 0.6485      # per metre: limbs pull back toward the way they grew
+wood_set = 0.1951           # growth-time droop
+reaction_wood = 0.3592      # per metre: limbs pull back toward the way they grew
 bud_life = 5                # years before an unbroken lateral bud goes latent
 lateral_buds = 0            # acrotony off
-branching_angle = 38.9871
+branching_angle = 45.0       # calib19 rank 3 had 37.7; 45 fills and rounds the 80-year crown
 phyllotaxis = 137.5
-light_weight = 0.0          # no steer toward light: direction comes from heading and droop
-tropism = 0.0               # eta, positive = up; no gravitropic pull either way
+light_weight = 0.1          # calib19 rank 3: a light steer, which with tropism removes the rods
+tropism = 0.05              # calib19 rank 3: a slight upward pull
 
 [architecture]
 max_order = 4
