@@ -1225,3 +1225,28 @@ Two mechanism tests had leaned on the old oak's settings:
   nodes depends on the seed (it flipped on seeds 1, 3 and 42 at most ages from 6 to 40).
   With shedding off, upkeep leaves fewer live nodes on every seed tried (at 40 years:
   3000 against 12000 on seed 3).
+
+## 28. Seed check of the adopted oak (2026-11-28)
+
+The adopted oak on 11 seeds (42, 1, 3 and eight new: 2, 5, 7, 11, 13, 17, 23, 31) at
+20, 80 and 200 years (`out/seedcheck`, sheets `out/seeds/seedcheck_{a,b}.png`). Every
+seed grew at every age. Mean (min-max):
+
+| age | height | DBH | width | openness | rods | first fork |
+|---|---|---|---|---|---|---|
+| 20 | 6.5 (3.9-8.2) | 0.10 (0.05-0.13) | 5.4 (4.0-6.2) | 0.71 | 0.1 (0-1) | 0.48 (0.29-1.40) |
+| 80 | 19.5 (18.0-21.1) | 0.65 (0.51-0.79) | 16.8 (14.0-20.9) | 0.36 | 1.1 (0-4) | |
+| 200 | 20.7 (18.4-21.7) | 1.34 (0.88-1.67) | 36.5 (30.9-42.0) | 0.29 | 0.8 (0-3) | |
+
+- 80 years is consistent across seeds: DBH on target (0.64) on average, crowns all
+  rounded and of similar size, but 8 m short of the 25 m width.
+- 200 years is a wide, low dome on every seed, about 21 m tall and 36 m wide. DBH is
+  below the 1.6 m target (seed 7 is 0.88). On seeds 2, 7 and 17, limbs on one side
+  sweep down to the ground.
+- 20 years varies most. Seeds 3, 11 and 31 fork near the ground into two leaning
+  stems, and seed 3 is only 3.9 m tall.
+- The first fork is at 0.29 m on 6 of 11 seeds and under 0.6 m on all but seed 5,
+  against 2-5 m in the open: a short clear bole is the most consistent miss.
+- `render_png` sizes its frame from tree height, so the old 200-year renders cut off
+  the sides of crowns wider than 1.1 times the height; these renders pass a
+  `half_width` that fits the crown.
