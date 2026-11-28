@@ -1125,3 +1125,49 @@ droop is what makes rods while steering stays off. The two levers that removed r
 in section 23 (`tropism` 0.05, `light_weight` 0.1) are never chosen, because the score
 does not see rods. Next: score rods (or limb straightness) directly, or fix `tropism`
 and `light_weight` at those values and search the rest.
+
+## 25. Whole-crown shedding, and calibrating with steering on (calib19, 2026-11-28)
+
+**The seedling deaths.** `tropism` 0.05 with `light_weight` 0.1, each fine alone in
+section 23, together killed seeds 1 and 3 (down to 3-8 live nodes). Not a light
+problem: the oak's leader dies at 1-2 m and the crown grows on from laterals, and on
+those seeds one lateral came to carry the whole crown. `_shed` protects the main
+stem in a bad year, but judged that lateral as a branch, so the first season its
+light per internode dipped below `shed_threshold` (0.24 against 0.25) the whole
+crown went at once: 323 nodes to 8 in year 18 on seed 1. 26 of calib18's 36
+failures were deaths like this before 20 years.
+
+Fix: a lateral that carries more than half the tree's tips has taken over from the
+lost leader (reiteration) and is judged as stem. The set of such nodes is one path
+from the root, so it joins the main-stem rule unchanged. The adopted oak is the same
+bit for bit on seeds 42 and 3. Seed 1 had such a loss and now keeps a 1.28 m trunk at
+200 years (1.02 before). Steered seeds 1 and 3 now live. Tests: a regression test for
+the sapling; the zenith-sky upright oak is now stunted (135-279 tips at 40 years)
+rather than dead, against 7-10k under the sky, and its bound is relaxed to 500.
+
+**calib19.** As calib18 with `tropism` 0.05 and `light_weight` 0.1 fixed, searching
+`apical_control`, `apical_control_old`, `wood_set`, `reaction_wood` and
+`branching_angle` (50% near the adopted oak, spread 0.2). 108 of 120 grew a tree
+(calib18: 82); 10 of the 12 failures still die before 20 years. Best error 6.54.
+
+| | ac / ac_old | wood_set | rw | angle | h80 | h200 | open 80/200 | rods 80 / 200 |
+|---|---|---|---|---|---|---|---|---|
+| rank 0 | 0.570 / 0.471 | 0.243 | 0.53 | 34.0 | 21.4 | 22.8 | 0.56 / 0.32 | -- |
+| rank 1 | 0.568 / 0.483 | 0.235 | 0.89 | 37.9 | 23.0 | 21.4 | 0.48 / 0.36 | -- |
+| rank 2 | 0.551 / 0.477 | 0.282 | 0.29 | 37.9 | 20.1 | 18.6 | 0.46 / 0.28 | -- |
+| rank 3 | 0.557 / 0.420 | 0.195 | 0.36 | 37.7 | 17.8 | 22.8 | 0.46 / 0.35 | 0 / 0 on every seed |
+
+- Ranks 0 and 1 (`apical_control` at the top of its range) collapse by 200 years as
+  calib18's rank 0 did: limbs on the ground under one or two bare whips.
+- Rank 2 is a dense, flat-topped mass at 200 years.
+- Rank 3 is the most consistent candidate so far (`out/seeds/calib19_r3.png`): a
+  domed, open crown of distinct gnarled limbs on all three seeds at 200 years, 21-24 m
+  tall, and no rods at 80 or 200 years on any seed (adopted oak: 4-7 at 80). Its
+  low `apical_control_old` (0.42) shares the old crown out, so no leader runs away.
+  Weak points: at 80 years it is thin (DBH 0.46-0.63 m, 9-16k live tips) and narrow
+  (13-17 m), and on seeds 42 and 3 the trunk leans at the base, the lateral that took
+  over from the leader.
+
+A pattern across both runs: high `apical_control` with high `apical_control_old`
+gives the whip leader and collapsing limbs at 200 years; the good old crowns all have
+`apical_control_old` well below `apical_control`.
