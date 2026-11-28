@@ -170,11 +170,20 @@ def test_shadow_scale_makes_the_cell_only_a_resolution(sky):
 
 def test_upright_shoots_survive_under_the_sky(bud_oak):
     # With shadows straight down, shoots stacked in a column shade each other out, so an
-    # oak with upward tropism collapses; with light from the sky it keeps growing
+    # oak with upward tropism is stunted (a few hundred tips); with light from the sky it
+    # keeps growing (thousands)
     up = calib11(bud_oak, tropism=0.2)
     zen = grow_buds(up, Scene(), 3, 40)
     sky = grow_buds({**up, "buds": {**up["buds"], "shadow_sky": "overcast"}}, Scene(), 3, 40)
-    assert zen.stats["alive"] < 100 < 2000 < sky.stats["alive"]
+    assert zen.stats["alive"] < 500 < 2000 < sky.stats["alive"]
+
+
+def test_a_lateral_that_took_over_the_crown_is_not_shed_as_a_branch(bud_oak):
+    # This sapling loses its leader below 1 m and grows on as one lateral. Judged as a
+    # branch, that lateral, the whole crown, was shed in its first bad year (year 18,
+    # 323 nodes to 8). Carrying most of the tips, it is judged as stem and lives on.
+    p = {**bud_oak, "buds": {**bud_oak["buds"], "tropism": 0.05, "light_weight": 0.1}}
+    assert grow_buds(p, Scene(), 1, 20).stats["alive"] > 100
 
 
 def test_growth_time_droop_bends_long_limbs_and_spares_the_trunk(bud_oak):

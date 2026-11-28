@@ -449,8 +449,11 @@ def _shed(nodes, N, levels, Q, threshold, year, max_ring=np.inf):
     The main stem is judged like a branch above the point where it carries less than
     half the tips that survive the season: a leader that has lost the race to the limbs
     below it dies back, as an old oak's does, and the crown goes on as spreading limbs.
-    Below that point it is never shed. The tips a shed branch carried are remembered on the
-    node it left, so the wood below keeps the thickness it grew to support.
+    Below that point it is never shed. A lateral that carries more than half the tree's
+    tips has taken over from a lost leader (reiteration) and is judged as stem, not as a
+    branch: otherwise one bad year sheds the whole crown of a sapling that forked low.
+    The tips a shed branch carried are remembered on the node it left, so the wood below
+    keeps the thickness it grew to support.
     """
     par = nodes.parent[:N]
     live = nodes.state[:N] == ALIVE
@@ -463,13 +466,14 @@ def _shed(nodes, N, levels, Q, threshold, year, max_ring=np.inf):
         np.add.at(tips, par[lvl], tips[lvl])
     small = nodes.ring[:N] < max_ring
     starved = live & np.where(small, Q < threshold * size, Q <= 0.0)
-    base = starved & ~nodes.main[:N]
+    crown = tips > 0.5 * tips[0]                                    # one path from the root
+    base = starved & ~nodes.main[:N] & ~crown
     base[0] = False
     mark = _below(base, par, levels)
     # the stem, judged against the limbs that survive this season: it dies back only where
     # it carries less than half of what they carry, so a leader is lost to thriving limbs,
     # never in a bad year when the whole crown is short of light
-    trunk = nodes.main[:N].copy()
+    trunk = nodes.main[:N] | crown
     for lvl in levels[1:]:
         trunk[lvl] &= trunk[par[lvl]]
     kept = (live & ~mark & (kids == 0)).astype(np.float64)
