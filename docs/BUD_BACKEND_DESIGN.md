@@ -1002,3 +1002,59 @@ with 3.3 m trunks at 200 years. So the steer toward light, as implemented, works
 against the leader. That is why every calibration turns it off, and the rods are a
 side effect of turning it off. Next: look at what the light direction does to the
 leader and to the side shoots, rather than adding a straightness target.
+
+## 23. One parameter at a time around the adopted oak (2026-11-28)
+
+Why calibration keeps going in circles. Each of 17 parameters was set low and high
+from `species/quercus_buds.toml` (calib14 rank 0), everything else fixed, each grown
+on seeds 42, 1 and 3 at 80 and 200 years (210 trees; `out/oat/oat.jsonl`, renders
+for seed 42 in `out/oat/`). Baseline means: height 18.6 m at 80 and 18.4 at 200,
+DBH 0.71 / 1.47 m, openness 0.35 / 0.22, 5 rods at 80 years.
+
+**One axis does most of the work.** Over the 27 variants that grew on every seed,
+measured as changes in seed standard deviations, one component carries 65% of the
+variance: bigger, thicker, wider, denser, more rods and less open, all together.
+Every light and budget parameter (`shadow_a`, `shadow_b`, `shadow_cell`,
+`shed_threshold`, `resource_per_light`, `respiration`, `max_path`, `bud_life`) moves
+the tree along it. The reference (tall, wide, open, fine twigs) sits off this axis,
+so a search over those knobs can only trade openness against size. That is the
+circle: openness bought with thicker trunks (calib17), size bought with density
+(calib14).
+
+**It is a knife edge.** A 30% change in `shadow_a`, or `shadow_b` 1.76 -> 2.1, or
+`shadow_cell` 0.33 -> 0.25, takes the tree from a solid mass (400,000 more live
+tips) to a few bare sticks (`out/oat/sheet_vigor.png`). `apical_control` 0.53 ->
+0.62 gives a 39 m pole at 80 years that collapses to 150 nodes by 200;
+`resource_per_light` +15% or `shed_threshold` +30% kill one seed. Hence two thirds
+of calibration samples dying.
+
+**The shadow grid's cell size behaves like biology.** A bud adds `a` of shadow to
+its cell whatever the cell's size, and the pyramid reaches `shadow_depth` cells,
+so shading per cubic metre and its reach both scale with the cell. A finer grid
+spreads the same buds over more cells, each shades less, and the tree explodes. The
+paper ties the cell to the internode length; here the cell (0.33 m) is a free
+parameter the calibrations tuned. In effect `a`, `b`, depth and cell together set one
+quantity, how many buds fill a cubic metre of crown, and that one quantity sets
+the vigor axis.
+
+**Off-axis parameters** (they change shape rather than size, `out/oat/sheet_offaxis.png`):
+- `apical_control_old` 0.48 -> 0.40: height at 200 years +10 m (28.8, the target is
+  27), openness +0.09, no rods, but 4 m shorter at 80 and lopsided. The height
+  stall after 80 years is apical control, not the budget.
+- `tropism` 0 -> 0.05: rods 5 -> 1 at 80 years, limb angle -15 deg, openness +0.05,
+  thinner trunk; 0.15 kills two seeds.
+- `light_weight` 0.1: rods 5 -> 2, limbs 9-11 deg more upright, height -1.4 m at
+  80. On its own, light steering does not kill the leader. That happened only with
+  calib17's Pressler wood.
+- `wood_set` and `reaction_wood` move the old limb angle (+-10 to 38 deg) and little
+  else.
+
+**The light direction** (40-year adopted oak): straight up at the leader tip,
+32 deg off vertical within 1 m of it, 43 deg in the upper crown, and pointing inward
+(toward the hollow centre) for inner buds in the middle third.
+
+Conclusions: (1) express shadow strength per cubic metre and tie the cell to the
+shoot scale, so the light settings stop being a resolution artefact and stop pulling
+openness, size and density together; (2) calibrate the off-axis parameters
+(`apical_control_old`, `tropism`, `light_weight`, `wood_set`, `reaction_wood`)
+from the adopted oak with the light settings fixed, rather than all 17 at once.
