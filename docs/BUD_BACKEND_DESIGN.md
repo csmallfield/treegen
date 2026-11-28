@@ -980,3 +980,25 @@ sprawling crown gathers more light.
 
 calib17 searches with it (`--wood pressler`: ring area 0.5-2.5 mm^2 instead of the
 pipe exponent, `wood_set` from 0.2), light steering included, three seeds.
+
+**calib17 result** (120 samples, three seeds; 39 grew a tree). Rank 0 (error 3.85;
+ring area 1.40 mm^2, shoot 3.1 mm, `wood_set` 0.49, `reaction_wood` 0.36,
+branching 34 deg, `light_weight` 0 again) is the first candidate that looks alike
+on all three seeds (`out/seeds/calib17_r0.png`): openness 0.59-0.63 at 80 years and
+0.50-0.57 at 200, width 22-24 m at 80. But:
+
+- DBH is 1.0-1.1 m at 80 years (target 0.64) and 1.8-2.4 m at 200. With a fixed
+  ring area per tip-year the trunk tracks total tips, and the score traded DBH for
+  openness.
+- Height stalls: about 21 m at 80 years and 17 m at 200 (target 27). The 200-year
+  limbs sag and the crown sinks rather than rising.
+- Rods remain: 4-8 per tree at 80 years, because `light_weight` is again 0.
+
+Forcing `light_weight` on rank 0 (`out/seeds/calib17_light.png`): at 0.3 the rods
+are gone (0-1 per tree) but the leader goes too (first fork 0-1.4 m on some seeds),
+the crowns are low and bushy at 17 m, and DBH reaches 2.6-2.8 m at 200 years.
+Ranks 1 and 2, which kept some light steering (0.18, 0.23), have the same problem
+with 3.3 m trunks at 200 years. So the steer toward light, as implemented, works
+against the leader. That is why every calibration turns it off, and the rods are a
+side effect of turning it off. Next: look at what the light direction does to the
+leader and to the side shoots, rather than adding a straightness target.
