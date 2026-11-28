@@ -1058,3 +1058,26 @@ shoot scale, so the light settings stop being a resolution artefact and stop pul
 openness, size and density together; (2) calibrate the off-axis parameters
 (`apical_control_old`, `tropism`, `light_weight`, `wood_set`, `reaction_wood`)
 from the adopted oak with the light settings fixed, rather than all 17 at once.
+
+**Shadow scale (the fix).** `buds.shadow_scale` (m) is the size `shadow_a`,
+`shadow_b` and `shadow_depth` are measured in. A bud's shadow fades as `b` per scale
+travelled and reaches `shadow_depth` scales. Every penumbra box is one scale wider
+than its cone (the footprint of a bud's foliage), and the light gradient is read one
+scale either side. In cells, with r = scale / cell: decay `b ** (-t / r)`, reach
+`q_max * r`, half-width `t * spread + (r - 1) / 2`, own footprint of half-width
+`(r - 1) / 2`. At r = 1 every term is the old one, so `shadow_scale = 0`, or equal
+to the cell, is the paper, bit for bit; the adopted oak is unchanged with
+`shadow_scale = 0.3291`. A cell coarser than the scale cannot draw the footprint;
+keep cell <= scale.
+
+Checks:
+- A synthetic 4,000-bud crown: halving the cell without a scale raises mean exposure
+  from 0.17 to 0.85 (zenith sky). With the scale, cells of 0.15 and 0.1 m stay within
+  0.02-0.04 of it on either sky (`test_shadow_scale_makes_the_cell_only_a_resolution`).
+- The adopted oak on seeds 42, 1 and 3 (`out/seeds/shadow_scale.png`): before the fix
+  a 0.25 m cell added 400,000 live tips. With the scale, 0.25 m gives 47-54k live tips
+  at 80 years (0.33 m: 25-52k), width 20 m (16-17), openness 0.29-0.30 (0.33-0.38).
+  0.20 m is about the same at five times the time. Some drift is left, finer grids a
+  little denser, but the cell no longer acts like a growth setting.
+- `bud_calibrate.py` no longer searches `shadow_cell`, so the light settings are a, b
+  and depth in a fixed unit.

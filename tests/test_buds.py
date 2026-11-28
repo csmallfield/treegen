@@ -16,7 +16,7 @@ def bud_oak():
 # Tests that grow a tree near the edge of viability pin it, so a new calibration in the
 # species file does not change what they check.
 CALIB11 = {"shadow_sky": "zenith", "shadow_a": 0.0488, "shadow_b": 1.8072, "shadow_depth": 10,
-           "shadow_cell": 0.3485, "resource_per_light": 2.8844, "apical_control": 0.54,
+           "shadow_cell": 0.3485, "shadow_scale": 0.0, "resource_per_light": 2.8844, "apical_control": 0.54,
            "apical_control_old": 0.4801, "shed_threshold": 0.2617, "max_path": 68.0488,
            "respiration": 0.0225, "wood_set": 0.1, "reaction_wood": 0.809, "bud_life": 5,
            "branching_angle": 40.8055, "light_weight": 0.1404, "tropism": -0.1149}
@@ -146,6 +146,26 @@ def test_overcast_sky_casts_slanting_shadows(bud_oak):
     assert g.stats["alive"] > 50
     # each direction spreads only over its own patch of sky, never the paper's 45 deg cone
     assert all(0.3 < sp < 0.6 for _, _, sp in sky) and _sky("zenith")[0][2] == 1.0
+
+
+@pytest.mark.parametrize("sky", ["zenith", "overcast"])
+def test_shadow_scale_makes_the_cell_only_a_resolution(sky):
+    from treegen.core.buds import _Shadow
+    rng = np.random.default_rng(0)
+    d = rng.normal(size=(4000, 3))
+    d /= np.linalg.norm(d, axis=1, keepdims=True)
+    crown = d * 3 * rng.random((4000, 1)) ** (1 / 3) + [0, 6, 0]     # 4000 buds in a 3 m ball
+    pts = np.vstack([np.stack([np.linspace(-4, 4, 41), np.full(41, 5.0), np.zeros(41)], 1),
+                     np.stack([np.zeros(30), np.linspace(1, 9, 30), np.zeros(30)], 1)])
+
+    def expo(cell, scale):
+        return _Shadow(crown, cell, 0.05, 1.8, 8, sky, scale).sample(pts)[0]
+
+    ref = expo(0.3, 0.0)
+    assert np.array_equal(expo(0.3, 0.3), ref)                         # scale = cell is the paper
+    assert np.abs(expo(0.15, 0.0) - ref).mean() > 0.3                  # without it, a finer grid is a brighter crown
+    for cell in (0.15, 0.1):
+        assert np.abs(expo(cell, 0.3) - ref).mean() < 0.05             # with it, the same crown
 
 
 def test_upright_shoots_survive_under_the_sky(bud_oak):

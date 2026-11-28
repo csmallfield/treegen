@@ -87,6 +87,11 @@ SCHEMA: list[Param] = [
       doc="How buds sense light: 'shadow' is the paper's shadow propagation (each bud casts a pyramid "
           "of shadow below it); 'field' is treegen's smooth occlusion field"),
     P("buds", "shadow_cell", 0.25, lo=0.05, hi=2, unit="m", doc="Shadow grid cell size (the paper: about one internode)"),
+    P("buds", "shadow_scale", 0.0, lo=0, hi=2, unit="m",
+      doc="Size the shadow is measured in: a bud's shadow fades as shadow_b per shadow_scale "
+          "and reaches shadow_depth of them, and shadow_cell is then only the grid resolution "
+          "(keep it at or below the scale: a footprint narrower than a cell cannot be drawn). "
+          "0 = the paper, where the cell is that size"),
     P("buds", "shadow_a", 0.2, lo=0.001, hi=5, doc="a: shadow a bud casts on its own cell; b**-q of it q layers down"),
     P("buds", "shadow_b", 2.0, lo=1.01, hi=10, doc="b: how fast a bud's shadow fades with depth below it"),
     P("buds", "shadow_depth", 6, "int", lo=1, hi=20, doc="q_max: layers a bud's shadow reaches below it (the paper: 4-8)"),

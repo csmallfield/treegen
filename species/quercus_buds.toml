@@ -18,7 +18,8 @@ shadow_sky = "overcast"     # cast from 13 sky directions, CIE standard overcast
 shadow_a = 0.1016
 shadow_b = 1.7614
 shadow_depth = 12
-shadow_cell = 0.3291
+shadow_scale = 0.3291       # m: the size the shadow is measured in (fades as shadow_b per scale)
+shadow_cell = 0.3291        # m: grid resolution only; finer is slower, much the same tree; keep <= scale
 shoot_length = 0.1          # m of internode per unit of resource
 resource_per_light = 2.8984
 apical_control = 0.5308

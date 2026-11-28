@@ -40,10 +40,12 @@ SPACE = {
     "buds.max_path": (50.0, 90.0, False),
     "buds.respiration": (0.001, 0.05, True),
     "buds.reaction_wood": (0.0, 10.0, False),
-    "buds.shadow_cell": (0.18, 0.35, False),
     "buds.light_weight": (0.0, 0.6, False),
     "buds.branching_angle": (30.0, 60.0, False),
     "buds.bud_life": (2, 12, False),
+    # no buds.shadow_cell: with buds.shadow_scale set, the cell is only the grid resolution, and
+    # the scale is the unit shadow_a, shadow_b and shadow_depth are measured in, so searching it
+    # as well would only duplicate them
     # wood thickness: measured pipe exponents run about 2-3 (2 is da Vinci's rule), and a
     # current-year oak shoot is 5-9 mm across. DBH is a target, so these trade trunk against
     # branch thickness, which crown openness reads

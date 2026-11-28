@@ -210,12 +210,22 @@ class _Shadow:
     cancelling a bud's own shadow, and its best direction of growth is down the shadow
     gradient. The pyramids are summed with box sums over each layer, shared by every
     direction, so the cost is proportional to the grid, not to buds times pyramid size.
+
+    scale (m) is the size a, b and q_max are measured in: the shadow fades as b per scale
+    travelled, reaches q_max scales, and every box is a scale wider than its cone, the
+    footprint of one bud's foliage. In the paper scale and cell are one (the cell is an
+    internode), and scale = 0 keeps that. With scale fixed, the cell is only the grid's
+    resolution: a bud's shadow covers the same metres whatever the cell, so a finer grid
+    no longer spreads the same buds over more cells that each shade less.
     """
 
-    def __init__(self, bud_pos, cell, a, b, q_max, sky="zenith"):
+    def __init__(self, bud_pos, cell, a, b, q_max, sky="zenith", scale=0.0):
         self.cell, self.a = cell, a
-        lo = bud_pos.min(0) - (q_max + 2) * cell
-        hi = bud_pos.max(0) + (q_max + 2) * cell
+        r = scale / cell if scale > 0 else 1.0          # cells per scale
+        self.step = max(1, int(round(r)))               # gradient stencil: one scale either side
+        reach = q_max * r                               # cells along a ray the shadow reaches
+        lo = bud_pos.min(0) - (math.ceil(reach) + 2) * cell
+        hi = bud_pos.max(0) + (math.ceil(reach) + 2) * cell
         lo[1] = min(lo[1], 0.0)
         self.origin = lo
         shape = np.maximum(np.ceil((hi - lo) / cell).astype(int), 1)
@@ -227,7 +237,8 @@ class _Shadow:
         # both sides, so a (2h+1)^2 box sum clipped at the grid edge is four slices
         integ = np.zeros((nx + 1, ny, nz + 1))
         integ[1:, :, 1:] = count.cumsum(0).cumsum(2)
-        P = q_max
+        foot = max(r - 1.0, 0.0) / 2                    # half-width a scale-wide footprint adds, in cells
+        P = int(math.ceil(reach + foot - 1e-9))         # widest box half-width
         padded = np.pad(integ, ((P, P), (0, 0), (P, P)), mode="edge")
         boxes = {}
 
@@ -238,19 +249,18 @@ class _Shadow:
                 boxes[h] = padded[i1, :, k1] - padded[i0, :, k1] - padded[i1, :, k0] + padded[i0, :, k0]
             return boxes[h]
 
-        s = a * box(0)                                  # every bud's own cell, from every direction
+        def blend(hw):                                  # a fractional half-width blends two box sizes
+            h = int(math.floor(hw + 1e-9))
+            frac = hw - h
+            return box(h) if frac < 1e-6 else (1.0 - frac) * box(h) + frac * box(min(h + 1, P))
+
+        s = a * blend(min(foot, P))                     # every bud's own footprint, from every direction
         for (ux, uy, uz), w, spread in _sky(sky):
             for q in range(1, ny):
                 t = q / uy                              # cells along the ray to the layer q below
-                if t > q_max + 1e-9:
+                if t > reach + 1e-9:
                     break
-                hw = min(t * spread, float(q_max))
-                h = int(math.floor(hw + 1e-9))
-                frac = hw - h
-                if frac < 1e-6:
-                    pen = box(h)
-                else:                                   # a width between two box sizes: blend them
-                    pen = (1.0 - frac) * box(h) + frac * box(min(h + 1, q_max))
+                pen = blend(min(t * spread + foot, float(P)))
                 dx, dz = int(round(t * ux)), int(round(t * uz))
                 # cast onto the layer q below, displaced away from this part of the sky:
                 # s[x, y, z] gets the box around the cell (x + dx, y + q, z + dz)
@@ -258,7 +268,7 @@ class _Shadow:
                 zs, zd = slice(max(0, -dz), min(nz, nz - dz)), slice(max(0, dz), min(nz, nz + dz))
                 if xs.start >= xs.stop or zs.start >= zs.stop:
                     break
-                s[xs, : ny - q, zs] += w * a * b ** (-t) * pen[xd, q:, zd]
+                s[xs, : ny - q, zs] += w * a * b ** (-t / r) * pen[xd, q:, zd]
         self.s, self.shape = s, shape
 
     def _index(self, pts, shape=None):
@@ -272,10 +282,11 @@ class _Shadow:
         s = self.s
         q = np.clip(1.0 - s[i[:, 0], i[:, 1], i[:, 2]] + self.a, 0.0, 1.0)
         g = np.zeros((len(pts), 3))
+        k = self.step
         for ax in range(3):
             up, dn = i.copy(), i.copy()
-            up[:, ax] = np.minimum(up[:, ax] + 1, self.shape[ax] - 1)
-            dn[:, ax] = np.maximum(dn[:, ax] - 1, 0)
+            up[:, ax] = np.minimum(up[:, ax] + k, self.shape[ax] - 1)
+            dn[:, ax] = np.maximum(dn[:, ax] - k, 0)
             g[:, ax] = s[up[:, 0], up[:, 1], up[:, 2]] - s[dn[:, 0], dn[:, 1], dn[:, 2]]
         v = -g
         n = np.linalg.norm(v, axis=1)
@@ -293,7 +304,7 @@ def _light(params, scene, pos, leafy, bud_nodes, hscale, model):
     pts = pos[bud_nodes]
     if model == "shadow":
         sh = _Shadow(pts, B["shadow_cell"], B["shadow_a"], B["shadow_b"], int(B["shadow_depth"]),
-                     B["shadow_sky"])
+                     B["shadow_sky"], B["shadow_scale"])
         q, v = sh.sample(pts)
         if scene.neighbours:
             nb = _field(params, scene, pos, np.zeros(len(pos), bool), hscale, max(MIN_CELL, B["shoot_length"] * 1.5))
@@ -746,7 +757,7 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None) 
         hs = age_state(params, float(age)).height_mult
         if model == "shadow":                     # shadow from the live buds, read at every node
             sh = _Shadow(live_bud_pos, B["shadow_cell"], B["shadow_a"], B["shadow_b"],
-                         int(B["shadow_depth"]), B["shadow_sky"])
+                         int(B["shadow_depth"]), B["shadow_sky"], B["shadow_scale"])
             expo, ldir = sh.sample(pos)
             stats["grid"] = list(sh.shape)
         else:
