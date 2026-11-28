@@ -180,7 +180,7 @@ def main(argv=None):
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--workers", type=int, default=7)
     ap.add_argument("--out", default=str(ROOT / "out" / "buds" / "calib.json"))
-    ap.add_argument("--around", help="an earlier result file to sample near")
+    ap.add_argument("--around", help="an earlier result file to sample near, or a species .toml")
     ap.add_argument("--top", type=int, default=5, help="how many of its best results to sample near")
     ap.add_argument("--local", type=float, default=0.5, help="share of samples drawn near them")
     ap.add_argument("--spread", type=float, default=0.12, help="perturbation, as a fraction of each range")
@@ -190,6 +190,10 @@ def main(argv=None):
                     help="search the pipe exponent, or Pressler's ring area per tip-year")
     ap.add_argument("--fix", action="append", default=[], metavar="GROUP.NAME=VALUE",
                     help="hold a parameter at this value in every sample (JSON, else a string)")
+    ap.add_argument("--only", help="search only these parameters (comma-separated GROUP.NAME); "
+                    "the rest stay at the species file's values")
+    ap.add_argument("--range", action="append", default=[], metavar="GROUP.NAME=LO,HI",
+                    help="search a parameter over this range instead of the default one")
     args = ap.parse_args(argv)
     rng = random.Random(args.seed)
     seeds = tuple(int(x) for x in args.seeds.split(","))
@@ -202,8 +206,24 @@ def main(argv=None):
         del SPACE["radii.pipe_exponent"]
         SPACE["radii.ring_area"] = (0.5e-6, 2.5e-6, True)
         SPACE["buds.wood_set"] = (0.2, SPACE["buds.wood_set"][1], False)
+    for item in args.range:
+        k, v = item.split("=", 1)
+        lo, hi = (float(x) for x in v.split(","))
+        SPACE[k.strip()] = (lo, hi, SPACE.get(k.strip(), (0, 0, False))[2])
+    if args.only:
+        keep = {k.strip() for k in args.only.split(",")}
+        missing = keep - set(SPACE)
+        if missing:
+            ap.error(f"--only names parameters with no search range: {sorted(missing)}")
+        for k in set(SPACE) - keep:
+            del SPACE[k]
     bases = []
-    if args.around:
+    if args.around and args.around.endswith(".toml"):
+        sys.path.insert(0, str(ROOT))
+        from treegen.schema import load_species
+        sp = load_species(args.around)
+        bases = [{f"{g}.{n}": v for g, grp in sp.items() if isinstance(grp, dict) for n, v in grp.items()}]
+    elif args.around:
         bases = [r["params"] for r in json.loads(Path(args.around).read_text())[: args.top]]
     jobs = []
     for i in range(args.samples):
