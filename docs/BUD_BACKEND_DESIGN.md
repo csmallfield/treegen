@@ -1291,3 +1291,8 @@ k = 1 on all 11 seeds of section 28 (sheets `out/seeds/acro1_*.png`):
 `apical_control_old` kept at 0.42; 11 seeds, `out/acrolam`): removes the 0.29 m stem
 by 20 years on seeds 1 and 2, but 20-year trees are 10-11 m and the crowns collapse
 by 200 years (mean height 13.7 and 7.0 m). The same collapse as calib18 and calib19.
+
+Adopted (2026-11-29): `lateral_buds` 1 in `species/quercus_buds.toml`. The test that a
+16-year tree contains the 10-year one compared node counts; with acrotony seed 3 sheds
+enough between 10 and 16 that the older tree has fewer output nodes, so it now checks
+that the old tree grew wood after year 10 (the containment check is unchanged).

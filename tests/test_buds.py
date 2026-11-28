@@ -52,7 +52,7 @@ def test_young_tree_is_the_start_of_the_old_one(bud_oak):
     # without droop: wood that sags under later growth is the same wood in a new place
     rigid = {**bud_oak, "buds": {**bud_oak["buds"], "wood_set": 0.0, "reaction_wood": 0.0}}
     young, old = grow_buds(rigid, Scene(), 3, 10), grow_buds(rigid, Scene(), 3, 16)
-    assert len(young.pos) < len(old.pos)
+    assert (old.birth > 10).any()                                    # it grew on (shedding can leave fewer nodes)
     # short-lived shed twigs are dropped from the output, so compare wood rather than arrays:
     # everything the old tree grew by year 10 is in the young tree, in the same place
     then = old.pos[old.birth <= 10]
