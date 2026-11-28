@@ -1250,3 +1250,44 @@ seed grew at every age. Mean (min-max):
 - `render_png` sizes its frame from tree height, so the old 200-year renders cut off
   the sides of crowns wider than 1.1 times the height; these renders pass a
   `half_width` that fits the crown.
+
+## 29. The low fork: where it starts, and acrotony (2026-11-28)
+
+**Where it starts.** The limbs behind the low first fork are not small low branches
+but whole second stems: at 80 years, limbs leaving the trunk at 0.3-1 m with half or
+more of its radius and climbing to 14-18 m. Followed year by year (heaviest path from
+the root as the trunk), on seeds 42 and 11 they come from the seedling's second year:
+the tree has 3 tips, the lateral at 0.29 m takes a third of them, and holds 20-48% for
+the next 20 years. With so few buds, all equally lit, Borchert-Honda with
+`apical_control` 0.557 barely favours the leader.
+
+**Acrotony** (`lateral_buds`, oaks are strongly acrotonic): only the last k nodes of
+a season's shoot carry a lateral bud. Three-seed means (42, 1, 3), `out/acro`:
+
+| | h20 | fork | h80 | d80 | w80 | open80 | rods80 | h200 | d200 | w200 | open200 | rods200 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| adopted (k = 0) | 6.2 | 0.36 | 19.7 | 0.63 | 16.9 | 0.37 | 2.0 | 21.0 | 1.32 | 35.4 | 0.29 | 1.7 |
+| k = 1 | 8.2 | 1.31 | 20.9 | 0.67 | 16.6 | 0.39 | 0.3 | 25.0 | 1.36 | 39.5 | 0.36 | 1.3 |
+| k = 2 | 8.3 | 0.24 | 20.9 | 0.61 | 17.8 | 0.35 | 0.7 | 21.8 | 1.28 | 35.6 | 0.30 | 1.3 |
+| k = 3 | 7.7 | 0.36 | 20.4 | 0.72 | 17.5 | 0.36 | 0.0 | 20.4 | 1.22 | 36.9 | 0.29 | 0.7 |
+
+k = 1 on all 11 seeds of section 28 (sheets `out/seeds/acro1_*.png`):
+
+| | fork >= 1.5 m | h20 | h80 | d80 | w80 | open80 | rods80 | h200 | d200 | w200 | open200 | rods200 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| adopted | 0/11 | 6.5 | 19.5 | 0.65 | 16.8 | 0.36 | 1.1 | 20.7 | 1.34 | 36.5 | 0.29 | 0.8 |
+| k = 1 | 4/11 | 8.3 | 21.2 | 0.68 | 18.3 | 0.35 | 1.0 | 23.5 | 1.34 | 41.9 | 0.34 | 1.0 |
+
+- A clear trunk (first fork 1.7-2.9 m) on seeds 42, 3, 5 and 11; the other seven still
+  fork at the top of the first year's shoot (0.3 m), or 0.6 m on seed 31.
+- Taller at every age and closer to the height targets, 20-year height less variable
+  (7.0-8.8 m against 3.9-8.2), the old crown more open. But wider at 200 years
+  (35-48 m, target 32), and seeds 17 and 23 sprawl low and wide.
+- Tracing seed 1 with k = 1: the seedling still splits evenly in its second year
+  (terminal and the one lateral at the top of the first shoot, 50% of the tips each).
+  On seeds 42 and 3 the lateral then loses and is shed; on seed 1 it keeps 24%.
+
+**Stronger young apical control on top** (k = 1, `apical_control` 0.60 and 0.65,
+`apical_control_old` kept at 0.42; 11 seeds, `out/acrolam`): removes the 0.29 m stem
+by 20 years on seeds 1 and 2, but 20-year trees are 10-11 m and the crowns collapse
+by 200 years (mean height 13.7 and 7.0 m). The same collapse as calib18 and calib19.
