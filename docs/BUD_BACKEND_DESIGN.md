@@ -1334,3 +1334,63 @@ crown edge, stay lit, and are never shed, so the crown skirts down to the ground
 
 **What is missing** is the loss of the low limbs, not a weaker seedling lateral: both
 mechanisms leave a lit low limb that the shedding rule keeps. Not adopted.
+
+## 31. The wide, sprawling 200-year crown: the ground and age-ramped shedding (2026-11-29)
+
+**What is wide.** At 200 years the adopted oak averages 41.9 m across (11 seeds,
+35-48 m), against the 32 m target; it gains 2 m of height and 24 m of width between 80
+and 200 years. The seeds that fork at 0.3 m (1, 7, 17, 23) also drag limbs along the
+ground, but the clear-trunk seeds are wide too (3: 42 m, 5: 40 m; only 42 is 35 m).
+
+**Not breakage.** Bending stress M / (pi r^3 / 4) in every limb over 5 cm, at 200
+years on seeds 17, 23, 42 and 3: median 1.8-1.9 MPa, maximum 17-33 MPa, none near the
+50-60 MPa green oak breaks at. The pipe-model limbs are strong enough.
+
+**No ground.** The model had no ground: on seeds 17 and 23 live wood had sagged to
+5.7 and 10.1 m below it, and 17,770 and 22,927 live nodes sat below 0.5 m more than
+3 m from the trunk, still lit and growing (those trees carry 183-184k live nodes, the
+clear-trunk ones 65-84k). Added `ground = "opaque"`: shadow cells centred below
+ground level are fully shaded, so a bud there gets no light and the shadow gradient
+just above points up. On seed 17 it cuts the wood below 0.5 m to 4,581 nodes (lowest
+point -2.4 m), but the width is unchanged (11 seeds: 42.4 m): the wide limbs run
+17-23 m out just above the ground.
+
+**Levers on the old crown** (with the ground; seeds 17, 23, 7, 42, 3; five-seed
+means at 80 and 200 years, `out/wide`, `out/shed`):
+
+| | h80 | d80 | w80 | open80 | h200 | d200 | w200 | open200 | fork200 |
+|---|---|---|---|---|---|---|---|---|---|
+| ground only | 21.1 | 0.61 | 18.4 | 0.37 | 23.3 | 1.16 | 43.1 | 0.34 | 0.9 |
+| `apical_control_old` 0.46 | 24.7 | 0.79 | 21.2 | 0.38 | 21.0 | 1.59 | 39.4 | 0.29 | 0.6 |
+| `apical_control_old` 0.50 | 27.3 | 0.69 | 21.3 | 0.47 | 10.2 | 1.15 | 32.3 | 0.55 | 0.3 |
+| `max_path` 50 | 20.3 | 0.63 | 16.6 | 0.35 | 20.6 | 1.14 | 35.9 | 0.34 | 0.7 |
+| `max_path` 40 | 19.2 | 0.66 | 15.4 | 0.39 | 18.0 | 1.04 | 33.7 | 0.36 | 0.8 |
+| `shed_threshold` 0.27 | 19.6 | 0.64 | 20.1 | 0.40 | 23.1 | 1.29 | 42.6 | 0.37 | 0.8 |
+| `shed_threshold` 0.28 | 18.7 | 0.50 | 12.9 | 0.49 | 24.0 | 1.11 | 30.2 | 0.42 | 3.2 |
+| `shed_threshold` 0.30 | 17.3 | 0.43 | 12.4 | 0.56 | 23.3 | 0.98 | 28.5 | 0.46 | 3.8 |
+| shed ramp to 0.30 | 20.7 | 0.65 | 19.6 | 0.38 | 22.2 | 1.24 | 36.8 | 0.38 | 0.9 |
+| shed ramp to 0.32 | 20.5 | 0.62 | 18.5 | 0.39 | 23.9 | 1.07 | 35.0 | 0.42 | 0.8 |
+| shed ramp to 0.35 | 20.3 | 0.56 | 19.1 | 0.42 | 23.1 | 1.10 | 33.8 | 0.51 | 1.0 |
+
+Old apical control 0.50 collapses the old trees (section 25 saw the same). A fixed
+`shed_threshold` of 0.28-0.30 gives the most oak-like 200-year trees yet (a clear
+trunk forking at 3-4.5 m, a domed open crown 25-31 m wide) but a thin, sparse 80-year
+tree, and it switches on sharply between 0.27 and 0.28. So the threshold now ramps
+with age as `apical_control` does: `shed_threshold_old` is its value at `max_age`,
+reached linearly (0 = no ramp). The young tree keeps 0.25; an old one drops the limbs
+it can no longer feed.
+
+**Eleven seeds** (`out/shed11`, sheets `out/seeds/shed11_200_{a,b}.png`):
+
+| | h20 | h80 | d80 | w80 | open80 | h200 | d200 | w200 (range) | open200 |
+|---|---|---|---|---|---|---|---|---|---|
+| adopted | 8.3 | 21.2 | 0.68 | 18.3 | 0.35 | 23.5 | 1.34 | 41.9 (35-48) | 0.34 |
+| ground + ramp to 0.32 | 8.1 | 20.4 | 0.61 | 18.5 | 0.39 | 22.8 | 1.09 | 36.8 (30-44) | 0.42 |
+| ground + ramp to 0.35 | 7.9 | 20.5 | 0.62 | 18.2 | 0.41 | 23.0 | 1.01 | 34.2 (21-46) | 0.51 |
+
+By eye the ramp to 0.32 gives a domed, open 200-year crown on every seed, and seeds 17
+and 23 no longer drag limbs on the ground; the 80-year trees look as before. The ramp
+to 0.35 is more open but sparse and uneven (seed 13 tall and thin, 42 lopsided). The
+cost of both is the old trunk: DBH at 200 years falls from 1.34 to 1.0-1.1 m (target
+1.6), since fewer tips feed fewer new rings. The first fork is unchanged; it is set in
+the sapling (section 30). Both options are off by default; not yet adopted.

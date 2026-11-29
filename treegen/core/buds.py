@@ -219,7 +219,7 @@ class _Shadow:
     no longer spreads the same buds over more cells that each shade less.
     """
 
-    def __init__(self, bud_pos, cell, a, b, q_max, sky="zenith", scale=0.0):
+    def __init__(self, bud_pos, cell, a, b, q_max, sky="zenith", scale=0.0, ground=False):
         self.cell, self.a = cell, a
         r = scale / cell if scale > 0 else 1.0          # cells per scale
         self.step = max(1, int(round(r)))               # gradient stencil: one scale either side
@@ -269,6 +269,9 @@ class _Shadow:
                 if xs.start >= xs.stop or zs.start >= zs.stop:
                     break
                 s[xs, : ny - q, zs] += w * a * b ** (-t / r) * pen[xd, q:, zd]
+        if ground:                                      # the ground: every cell centred below it is fully shaded
+            below = lo[1] + (np.arange(ny) + 0.5) * cell < 0.0
+            s[:, below, :] += 2.0 + a
         self.s, self.shape = s, shape
 
     def _index(self, pts, shape=None):
@@ -304,7 +307,7 @@ def _light(params, scene, pos, leafy, bud_nodes, hscale, model):
     pts = pos[bud_nodes]
     if model == "shadow":
         sh = _Shadow(pts, B["shadow_cell"], B["shadow_a"], B["shadow_b"], int(B["shadow_depth"]),
-                     B["shadow_sky"], B["shadow_scale"])
+                     B["shadow_sky"], B["shadow_scale"], B["ground"] == "opaque")
         q, v = sh.sample(pts)
         if scene.neighbours:
             nb = _field(params, scene, pos, np.zeros(len(pos), bool), hscale, max(MIN_CELL, B["shoot_length"] * 1.5))
@@ -553,6 +556,8 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None) 
     lam_seed, seed_years = B["apical_control_seedling"], B["seedling_years"]
     dominance = B["apical_dominance"]
     shed_thr, max_age = B["shed_threshold"], params["meta"]["max_age"]
+    shed_young = shed_thr
+    shed_old = B["shed_threshold_old"] if B["shed_threshold_old"] > 0 else shed_thr
     shoot, xi, eta = B["shoot_length"], B["light_weight"], B["tropism"]
     angle, phyllo = math.radians(B["branching_angle"]), math.radians(B["phyllotaxis"])
     acro = int(B["lateral_buds"])
@@ -615,6 +620,7 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None) 
         bnode = buds.node[:M]
         hscale = age_state(params, float(year)).height_mult
         lam = lam_young + (lam_old - lam_young) * min(year / max_age, 1.0)
+        shed_thr = shed_young + (shed_old - shed_young) * min(year / max_age, 1.0)
         if lam_seed > 0:                          # juvenile apical control, decaying with age
             lam += (lam_seed - lam) * math.exp(-(year - 1) / seed_years)
         live = nodes.state[:N] == ALIVE
@@ -776,7 +782,7 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None) 
         hs = age_state(params, float(age)).height_mult
         if model == "shadow":                     # shadow from the live buds, read at every node
             sh = _Shadow(live_bud_pos, B["shadow_cell"], B["shadow_a"], B["shadow_b"],
-                         int(B["shadow_depth"]), B["shadow_sky"], B["shadow_scale"])
+                         int(B["shadow_depth"]), B["shadow_sky"], B["shadow_scale"], B["ground"] == "opaque")
             expo, ldir = sh.sample(pos)
             stats["grid"] = list(sh.shape)
         else:

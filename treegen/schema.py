@@ -87,6 +87,10 @@ SCHEMA: list[Param] = [
       doc="How buds sense light: 'shadow' is the paper's shadow propagation (each bud casts a pyramid "
           "of shadow below it); 'field' is treegen's smooth occlusion field"),
     P("buds", "shadow_cell", 0.25, lo=0.05, hi=2, unit="m", doc="Shadow grid cell size (the paper: about one internode)"),
+    P("buds", "ground", "none", "str", choices=("none", "opaque"),
+      doc="'opaque': the ground is an obstacle in the shadow grid, so a bud at or below it gets no "
+          "light and shoots just above it steer up; wood that sags onto it starves and is shed. "
+          "'none': there is no ground, and limbs can grow on below it"),
     P("buds", "shadow_scale", 0.0, lo=0, hi=2, unit="m",
       doc="Size the shadow is measured in: a bud's shadow fades as shadow_b per shadow_scale "
           "and reaches shadow_depth of them, and shadow_cell is then only the grid resolution "
@@ -120,6 +124,9 @@ SCHEMA: list[Param] = [
           "apical_dominance fall by e every this-many years"),
     P("buds", "shed_threshold", 0.0, lo=0, hi=1,
       doc="A branch gathering less light than this per internode is shed. 0 = never"),
+    P("buds", "shed_threshold_old", 0.0, lo=0, hi=1,
+      doc="shed_threshold at max_age; the threshold moves to it over the tree's life as "
+          "apical_control does, so an old tree drops limbs a young one keeps. 0 = no change"),
     P("buds", "shed_max_diameter", 0.0, lo=0, hi=1, unit="m",
       doc="Branch autonomy: only branches thinner than this are judged on their light; thicker ones "
           "are shed only once they carry no live buds. 0 = every branch is judged"),
