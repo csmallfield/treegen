@@ -1,6 +1,7 @@
 # Silver birch grown with the bud-based model (docs/BUD_BACKEND_DESIGN.md section 33).
-# Experimental first pass: the adopted oak's settings (quercus_buds.toml) with the
-# birch traits marked below. Targets in scripts/bud_eval.py.
+# Experimental: the adopted oak's settings (quercus_buds.toml) with the birch traits
+# marked below. Targets in treegen/study.py. In the open field it keeps its low limbs
+# (a broom); grown among neighbours (scenes/cohort.toml) it clears its trunk (section 36).
 [meta]
 name = "betula_pendula_buds"
 reference_age = 50
@@ -25,8 +26,8 @@ apical_control = 0.5573
 apical_control_old = 0.50   # birch: the leader keeps its lead to old age (oak 0.42 over 200 y)
 apical_dominance = 1.4      # birch: no lateral breaks within 1.4 m of its axis tip: one leader to the top
 seedling_years = 50         # how long the dominance lasts (fades as exp(-year / 50))
-shed_threshold = 0.25
-shed_threshold_old = 0.35   # birch: a light-demanding pioneer (oak 0.32)
+shed_threshold = 0.2        # birch: flat, no age ramp (section 36). The oak's ramp to 0.35 shed
+                            # the leader by 30 years: the whole tree sits at the threshold
 max_height = 45.0           # m; hydraulic limit by height
 max_path = 66.5799          # m; hydraulic limit by path length from the root
 respiration = 0.0176        # maintenance upkeep per metre of sapwood path

@@ -4,7 +4,7 @@
     python scripts/bud_sheet.py out/sweeps/birch_tropism --photo reference_local/birch_winter.jpg \
         --seeds 42,3 --ages 50,90 --variants 0,2 --out out/sweeps/birch_tropism/sheet_a.png
 
-Rows follow the order of the sweep's variants (the base first); --variants picks some by
+Rows follow the report's order (the base first, then v0, v1, ...); --variants picks some by
 position. --photo puts a reference photo down the left. Defaults to OUT/sheet.png.
 """
 from __future__ import annotations
@@ -37,7 +37,7 @@ def main(argv=None):
     args = ap.parse_args(argv)
     sweep = Path(args.sweep)
     recs = [json.loads(l) for l in (sweep / "runs.jsonl").read_text().splitlines() if l.strip()]
-    variants = list(dict.fromkeys(r["variant"] for r in recs))
+    variants = sorted({r["variant"] for r in recs}, key=lambda v: (v is not None, v or ""))  # as the report
     if args.variants:
         variants = [variants[int(i)] for i in args.variants.split(",")]
     seeds = [int(s) for s in args.seeds.split(",")] if args.seeds else sorted({r["seed"] for r in recs})

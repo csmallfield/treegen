@@ -1725,3 +1725,120 @@ These are `apical_control_old` (the paper's own route to old form), `max_height`
 `lateral_buds` (acrotony), the overcast sky, the opaque ground, and `shadow_scale`
 (makes the grid a resolution only). `refinement.noise` and `smoothing` are cosmetic
 and act after the measures' scale.
+
+## 36. The birch with the new tools (2026-11-29)
+
+Seeds 42, 3 and 17 at 20, 50 and 90 years throughout, with `bud_sweep.py`. Each sweep
+of 9 to 63 trees takes under a minute, so every result below is a three-seed mean.
+
+### Why the leader was lost: the shedding ramp
+
+The first-pass birch keeps one leader to 20 years (leader reach 0.83), then loses it
+(0.12 at 50). `bud_trace.py seasons` shows the leader dies rather than being overtaken:
+on seed 42 the height falls from 14.5 m at 30 years to 12.2 m at 35, and afterwards
+the stem ends at about 3.5 m.
+
+The cause is the age ramp on shedding (0.25 to 0.35). At 30 years the whole tree
+gathers 0.26 light per internode, and the ramped threshold is 0.28. The whole tree
+sits at the threshold, so small differences decide what goes. The low limbs (0.3-3 m)
+are huge and lit at 1.1 times the tree's average. The stem above about 3.5 m carries
+less than half the tips, so the stem rule in `_shed` judges it as a branch, and it
+is shed.
+
+**Flat shedding** keeps the leader on every seed: leader reach 0.96 at 50 years, and
+0.94 +- 0.03 at 90 with 0.2. Raising apical control instead is erratic across seeds.
+The birch now sheds flat at 0.2. The ramp was flagged in section 35 as a compensation;
+this is the first species to drop it.
+
+Apical dominance is still needed. Without it the leader is lost by 20 years (leader
+reach 0.09), and seedling_years 10 holds it less well (0.83 +- 0.15 at 90 years).
+
+### Leader reach was fooled by brooms
+
+With flat shedding in the open field, the sheet shows brooms of many thin upright
+limbs from the base, each under the codominance ratio of 0.7. Leader reach reads them as one
+leader. The broom shows in the taper (0.66 / 0.44 at 50 years against the photo's
+about 1.0 / 0.75) and in the lowest limb (0.3 m). Leader reach alone is not enough:
+read it together with taper and lowest limb.
+
+### Trunk apical control: tried and removed
+
+A higher lambda at forks on the main stem only (0.6-0.8), with branches keeping
+`apical_control`, as the first piece of the axis categories (section 34). With apical
+dominance off, the leader is lost by 20 years even at 0.8. `bud_trace.py` showed why:
+on seed 42 the leader is shed in year 6.
+
+### Light gathered only at buds penalises long shoots
+
+The reason is in the light accounting. The stronger leader grows long shoots, up to
+12 internodes. With `lateral_buds` 1 (acrotony) a shoot has only two buds, and in
+the shadow model only buds gather light and cast shadow. A 12-internode leader
+shoot gathers what two buds do, its light per internode falls below the threshold, and
+it is shed as a starved branch.
+
+In the paper every internode has a bud, so buds stand in for leaves. Acrotony
+removed most buds and their leaves with them. Real long shoots carry a leaf at every
+node. The same bias makes a twiggy limb (many short shoots, many buds) look richer
+than a vigorous axis, which is part of failure 3.
+
+Two changes went in, and the adopted oak and birch are unchanged by both:
+- **`buds.leaves`:** `"buds"` (the default, as before) or `"shoots"`, where every
+  node of last season's shoots carries a leaf that casts shadow and gathers light.
+- **`buds.max_shoot`:** the most internodes a bud adds in a season, default 12, which
+  was the old constant. Before, extra resource stretched the internodes, so a shoot
+  had no greatest length. Now an internode is at most `shoot_length` long, and
+  resource beyond it is not used.
+
+With `leaves = "shoots"`, light per tree rises many times, and every size setting
+needs recalibrating. Resource per light 1.0 stalls, 1.5 gives a 15 m birch at 50
+years, and 2.9 gives 26-30 m at 20 years. Even capped, 1.44 m a year is too generous
+for a birch (about 0.5-0.8 m), and with `max_shoot` 5-8 most variants still lose the
+leader. One variant held a leader without apical dominance: resource per light 2.0
+and `max_shoot` 12, leader reach 0.92-0.95 at 50 and 90 years. But it was too narrow,
+and every variant still kept its low limbs (0.2-0.7 m). Not adopted. It is the light
+accounting that the short shoots of the axis categories will need.
+
+### The clear trunk comes from neighbours
+
+In the open field no light or allocation setting sheds the low limbs, as section 34
+found. They really are as well lit as the rest of the crown. The photo's tree looks
+stand-grown, and the earlier stand trials (section 33) ran under the ramp that killed
+the leader. Retried with flat shedding:
+- **A ring of six neighbours at 3.5 m, to 8 m nominal:** much like the open field.
+- **The same ring, denser and to 10 m (`scenes/cohort.toml`):** clears the trunk.
+- **A ring at 4 m, to 12 m:** clears the trunk to 6.5-8 m, but the crown is a narrow
+  sheaf.
+
+The neighbours are age-scaled, but the birch outgrows them: their tops stay near 0.4
+of its height after 30 years. They shade the lower trunk and leave the crown open.
+
+| birch, 3 seeds | h (m) | DBH (m) | w (m) | lead | t25 / t50 | lowest limb (m) | profile error |
+|---|---|---|---|---|---|---|---|
+| open field, 50 y | 22.7 | 0.46 | 6.8 | 0.96 | 0.66 / 0.44 | 0.3 | 0.066 |
+| open field, 90 y | 27.4 | 1.01 | 12.4 | 0.94 | 0.53 / 0.37 | 0.3 | 0.054 |
+| cohort, 50 y | 20.5 | 0.32 | 5.1 | 0.93 | 0.94 / 0.67 | 2.8 | 0.150 |
+| cohort, 90 y | 25.0 | 0.62 | 9.0 | 0.92 | 0.90 / 0.51 | 2.8 | 0.106 |
+| cohort, tropism 0.15, 50 y | 21.0 | 0.35 | 6.4 | 0.88 | 0.99 / 0.59 | 3.1 | 0.119 |
+| cohort, tropism 0.15, 90 y | 25.5 | 0.78 | 11.8 | 0.90 | 0.85 / 0.49 | 3.1 | 0.105 |
+| targets / photo | 17-24, 20-27 | 0.40, 0.55 | | 1 | about 1.0 / 0.75 | about 0.3 h | 0 |
+
+In the cohort the birch has one leader, a trunk close to a column, and a clear lower
+trunk. Height and DBH are near their targets. What is still wrong:
+- **The crown is a narrow sheaf.** Its limbs are near vertical; the photo's leave at
+  wider angles and arch over.
+- **Spreading the limbs makes it run wide by 90 years.** With tropism 0.15, 0.10 or
+  `lateral_angle` 40-60, it reaches 12-26 m against about 9 m for the photo's
+  proportions. This is failure 2 of section 34: lit limbs grow as hard as the leader.
+- **The crown starts too low:** about 0.15 of the height, against 0.3.
+- **The crown is denser than the photo's** many thin limbs.
+
+Tropism 0.15 is the nearest by eye at 50 years. It is not adopted, because of the
+90-year width.
+
+### Tool changes
+
+- **`bud_sweep.py`:** variants with long names are listed as v0, v1 and so on, with a
+  legend, in a fixed order.
+- **`bud_sheet.py`:** rows follow the report's order.
+- **Scenes by path:** `--scene` also takes a path to a scene file, so trial scenes need
+  not go in `scenes/`.

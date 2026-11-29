@@ -1,0 +1,53 @@
+# A young cohort around the tree: six neighbours in a ring 3.5 m out, from 0.5 m up.
+# They are age_scaled, so they follow the tree's height curve, but the bud tree outgrows
+# them: for the birch their tops stay near 0.4 of its height after 30 years. They shade the lower
+# trunk, as early competition does for a stand-grown tree, and leave the crown open.
+name = "cohort"
+
+[[neighbour]]
+type = "capsule"
+p0 = [3.34, 0.5, 1.03]
+p1 = [3.34, 7.50, 1.03]
+radius = 2.5
+density = 3.0
+age_scaled = true
+
+[[neighbour]]
+type = "capsule"
+p0 = [0.78, 0.5, 3.41]
+p1 = [0.78, 7.50, 3.41]
+radius = 2.5
+density = 3.0
+age_scaled = true
+
+[[neighbour]]
+type = "capsule"
+p0 = [-2.57, 0.5, 2.38]
+p1 = [-2.57, 7.50, 2.38]
+radius = 2.5
+density = 3.0
+age_scaled = true
+
+[[neighbour]]
+type = "capsule"
+p0 = [-3.34, 0.5, -1.03]
+p1 = [-3.34, 7.50, -1.03]
+radius = 2.5
+density = 3.0
+age_scaled = true
+
+[[neighbour]]
+type = "capsule"
+p0 = [-0.78, 0.5, -3.41]
+p1 = [-0.78, 7.50, -3.41]
+radius = 2.5
+density = 3.0
+age_scaled = true
+
+[[neighbour]]
+type = "capsule"
+p0 = [2.57, 0.5, -2.38]
+p1 = [2.57, 7.50, -2.38]
+radius = 2.5
+density = 3.0
+age_scaled = true

@@ -273,3 +273,25 @@ def test_side_shoots_grow_toward_their_set_point(bud_oak):
         side = np.hypot(g.pos[1:, 0], g.pos[1:, 2]) > 0.3                # off the stem
         return d[side, 1].mean()
     assert lateral_rise(70.0) < lateral_rise(0.0)                   # plagiotropic shoots run flatter
+
+
+def test_a_shoot_is_never_longer_than_max_shoot_internodes(bud_oak):
+    # resource well past what the cap uses: internodes stay shoot_length long, not stretched
+    p = plain(calib11(bud_oak), resource_per_light=8.0, max_shoot=3, lateral_buds=1)
+    g = grow_buds(p, Scene(), 3, 8)
+    seg = np.linalg.norm(g.pos[1:] - g.pos[g.parent[1:]], axis=1)
+    assert seg.max() <= p["buds"]["shoot_length"] * 1.0001
+    assert g.pos[:, 1].max() <= 8 * 3 * p["buds"]["shoot_length"] + 1e-6
+
+
+def test_leaves_on_shoots_gather_light_the_buds_alone_miss(bud_oak):
+    # with one lateral bud per shoot, most internodes have no bud; with leaves = "shoots"
+    # their leaves still gather light
+    def light(leaves):
+        got = []
+        p = plain(calib11(bud_oak), lateral_buds=1, leaves=leaves)
+        grow_buds(p, Scene(), 3, 5, inspect=lambda s: got.append(s["light"][0]))
+        return got
+    buds, shoots = light("buds"), light("shoots")
+    assert buds[0] == shoots[0]                                     # the seedling: one bud, no shoot yet
+    assert shoots[-1] > 1.5 * buds[-1]

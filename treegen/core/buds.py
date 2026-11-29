@@ -85,7 +85,6 @@ from .light import LightField, neighbour_bounds
 from .util import UP, depth_levels, hash01, normalize
 
 MAX_LIVE = 1_500_000         # a runaway budget is a calibration error, not a tree (a 200-year oak: ~0.7 M)
-MAX_SHOOT = 12               # internodes one bud may add in a season
 MAX_GRID = 128               # light grid cells along the longest axis
 MIN_CELL = 0.4               # m; light cells no finer than this (the paper: about one internode)
 
@@ -558,6 +557,8 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
     lam_young, lam_old = B["apical_control"], B["apical_control_old"]
     lam_seed, seed_years = B["apical_control_seedling"], B["seedling_years"]
     dominance = B["apical_dominance"]
+    leaf_shoots = B["leaves"] == "shoots"
+    max_shoot = int(B["max_shoot"])
     shed_thr, max_age = B["shed_threshold"], params["meta"]["max_age"]
     shed_young = shed_thr
     shed_old = B["shed_threshold_old"] if B["shed_threshold_old"] > 0 else shed_thr
@@ -634,20 +635,31 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
         leafy[bnode[buds.terminal[:M]]] = True
         leafy &= live
         with_bud = np.unique(bnode)
-        q_s, v_s, grid = _light(params, scene, pos, leafy, with_bud, hscale, model)
+        # leaves = "shoots": every node of last season's shoots carries a leaf, budded or not,
+        # and the leaves cast the shadows and gather the light; else only the buds do
+        lit_nodes = np.union1d(with_bud, np.flatnonzero(leafy)) if leaf_shoots else with_bud
+        q_s, v_s, grid = _light(params, scene, pos, leafy, lit_nodes, hscale, model)
         lit = True
         q_node = np.zeros(N)
-        q_node[with_bud] = q_s
+        q_node[lit_nodes] = q_s
         vdir = np.tile(UP, (N, 1))
-        vdir[with_bud] = v_s
+        vdir[lit_nodes] = v_s
         qb = q_node[bnode]
+        own = np.zeros(N, bool)                   # a leaf with no bud: its light is the node's own
+        if leaf_shoots:
+            own[lit_nodes] = True
+            own[with_bud] = False
 
         # ---- 2. gather light, tips to root ------------------------------------------------------
-        Q = np.zeros(N)
-        np.add.at(Q, bnode, qb)
         levels = depth_levels(nodes.depth[:N])
-        for lvl in reversed(levels[1:]):
-            np.add.at(Q, par[lvl], Q[lvl])
+
+        def gather(q_at, bn, qb_):
+            Q_ = np.where(own, q_at, 0.0)
+            np.add.at(Q_, bn, qb_)
+            for lvl in reversed(levels[1:]):
+                np.add.at(Q_, par[lvl], Q_[lvl])
+            return Q_
+        Q = gather(q_node, bnode, qb)
 
         # ---- shed branches that gather too little light for their size --------------------------
         if shed_thr > 0:
@@ -657,10 +669,8 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
                 buds.keep(~shed[bnode])
                 M = buds.n
                 bnode, qb = buds.node[:M], q_node[buds.node[:M]]
-                Q = np.zeros(N)                                     # gather again without them
-                np.add.at(Q, bnode, qb)
-                for lvl in reversed(levels[1:]):
-                    np.add.at(Q, par[lvl], Q[lvl])
+                own &= ~shed
+                Q = gather(q_node, bnode, qb)                      # gather again without them
 
         # ---- annual ring: each node adds wood in proportion to the tips it carries this season --
         live = nodes.state[:N] == ALIVE
@@ -687,10 +697,7 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
         if h_max > 0:
             q_node = q_node * np.clip(1.0 - pos[:, 1] / h_max, 0.0, 1.0)
             qb = q_node[bnode]
-            Q = np.zeros(N)
-            np.add.at(Q, bnode, qb)
-            for lvl in reversed(levels[1:]):
-                np.add.at(Q, par[lvl], Q[lvl])
+            Q = gather(q_node, bnode, qb)
 
         # ---- 3. allocate resource, root to tips (extended Borchert-Honda) -----------------------
         w_node = np.where(nodes.main[:N], lam, 1.0 - lam)
@@ -711,7 +718,7 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
                      "shed_threshold": shed_thr, "upkeep": upkeep})
 
         # ---- 4. bud fate: floor(v) internodes; prolepsis keeps this season's buds waiting -------
-        count = np.minimum(np.floor(vb).astype(np.int64), MAX_SHOOT)
+        count = np.minimum(np.floor(vb).astype(np.int64), max_shoot)
         if dominance > 0:                         # juvenile apical dominance: laterals near their axis tip wait
             reach = dominance * math.exp(-(year - 1) / seed_years)
             if reach > 0.01:
@@ -731,7 +738,7 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
             raise RuntimeError(f"bud model passed {MAX_LIVE} live nodes at year {year}: "
                                "lower buds.resource_per_light or raise buds.shoot_length")
         count_g = count[go]
-        length = shoot * vb[go] / count_g
+        length = shoot * np.minimum(vb[go], max_shoot) / count_g   # a shoot is at most max_shoot internodes long
         cur = bnode[go].copy()
         cur_dir = buds.dir[:M][go].copy()
         light = vdir[cur]

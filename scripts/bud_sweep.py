@@ -50,15 +50,19 @@ def _job(args):
 def report(recs, photo=None, out=sys.stdout):
     from treegen.metrics import profile_error
     from treegen.study import label
-    variants = list(dict.fromkeys(r["variant"] for r in recs))
+    variants = sorted({r["variant"] for r in recs}, key=lambda v: (v is not None, v or ""))
     ages = sorted({r["age"] for r in recs})
     cols = COLUMNS + ([("prof", None, 3)] if photo else [])
+    names = {v: label(v) if len(label(v)) <= 30 else f"v{i}" for i, v in enumerate(variants)}
+    for v in variants:
+        if names[v] != label(v):
+            print(f"{names[v]}: {label(v)}", file=out)
     for age in ages:
-        print(f"\n{f'{age:g} years':40s}" + "".join(f"{c:>13s}" for c, _, _ in cols) + "   failed", file=out)
+        print(f"\n{f'{age:g} years':30s}" + "".join(f"{c:>13s}" for c, _, _ in cols) + "   failed", file=out)
         for v in variants:
             rs = [r for r in recs if r["variant"] == v and r["age"] == age]
             ok = [r for r in rs if "error" not in r]
-            row = f"{label(v)[:40]:40s}"
+            row = f"{names[v]:30s}"
             for c, key, nd in cols:
                 if not ok:
                     row += f"{'--':>13s}"

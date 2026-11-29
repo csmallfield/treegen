@@ -111,6 +111,13 @@ SCHEMA: list[Param] = [
     P("buds", "apical_control_old", 0.5, lo=0, hi=1,
       doc="lambda at max_age; apical_control moves to this value over the tree's life, so a "
           "leader-dominated young tree can become a spreading old one"),
+    P("buds", "leaves", "buds", "str", choices=("buds", "shoots"),
+      doc="Where the leaves are, which cast the shadows and gather the light: 'buds' at the buds "
+          "only (the paper, where every internode has a bud); 'shoots' on every node of last "
+          "season's shoots as well, so a long shoot with few buds (lateral_buds) still has its leaves"),
+    P("buds", "max_shoot", 12, "int", lo=1, hi=40,
+      doc="Most internodes one bud adds in a season, each shoot_length long: the species' greatest "
+          "annual extension (max_shoot x shoot_length). Resource beyond it is not used"),
     P("buds", "apical_control_seedling", 0.0, lo=0, hi=1,
       doc="Juvenile apical control (the age-decaying lambda of Stava et al. 2014): lambda in the "
           "first season, relaxing to the apical_control schedule as exp(-year / seedling_years), so "

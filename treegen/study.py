@@ -69,7 +69,10 @@ def load_params(species, variant: str | None = None) -> dict:
 
 def load_scene_named(name: str | None):
     from .schema import Scene, load_scene
-    return load_scene(ROOT / "scenes" / f"{name}.toml") if name and name != "open_field" else Scene()
+    """A scene by name from scenes/, or by path to a .toml file; open_field or None is no scene."""
+    if not name or name == "open_field":
+        return Scene()
+    return load_scene(Path(name) if name.endswith(".toml") else ROOT / "scenes" / f"{name}.toml")
 
 
 def label(variant: str | None) -> str:
