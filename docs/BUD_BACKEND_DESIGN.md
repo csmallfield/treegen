@@ -1490,3 +1490,23 @@ same file sheds them: a single, clear, nearly cylindrical trunk at 50 years, lik
 photo (DBH 0.22-0.24 m). By 90 years, though, the shaded crown starves to a pole. A
 stricter shedding threshold in the open does not work; the tree shrinks or sheds its
 whole crown.
+
+**Shedding by vigour: tried and removed.** A branch was shed when its resource per
+internode, after apical control, was below a fraction of the whole tree's, however well
+lit, judged as light shedding is (branch autonomy, the same stem rule). Nothing changes
+below 0.8; at 1.0 the trunk clears to 5-8 m, but the crown is thinned at random and the
+tree is small (h90 20.5 m, w90 7.5 m, DBH 0.36 m; `out/birch/v1.png`). The reason, on
+seed 42 at 30 years, for each limb of 20+ internodes on the main stem:
+
+| limb height (m) | 0.3 | 0.7 | 1.5 | 2.0 | 2.4 | 3.3 | 6.4 | 7.5 | 8.7 | 9.8 | 10.4 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| light per internode (x tree) | 1.01 | 1.01 | 0.97 | 0.91 | 0.87 | 0.83 | 0.87 | 0.83 | 1.02 | 1.02 | 0.97 |
+| vigour per internode (x tree) | 0.96 | 1.03 | 1.02 | 0.97 | 0.91 | 0.94 | 1.01 | 1.02 | 1.34 | 1.45 | 1.43 |
+
+In the open field the low limbs are as well lit per internode as the rest of the crown,
+since the overcast sky reaches them from the side. Apical control takes little from them:
+at their fork the stem above carries far more light, and a small lateral's share is cut
+only by (1 - lambda) / lambda, about 0.8 wherever it sits. Only the top limbs stand out,
+and they stand out as richer. Neither light nor vigour picks out the low limbs. What does
+in a real birch is shade from neighbours; the photo's tree, with its tall clear trunk
+and narrow crown, looks stand-grown. The option was removed.
