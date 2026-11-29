@@ -1,7 +1,7 @@
 # Silver birch grown with the bud-based model (docs/BUD_BACKEND_DESIGN.md section 33).
 # Experimental: the adopted oak's settings (quercus_buds.toml) with the birch traits
-# marked below. Targets in treegen/study.py. In the open field it keeps its low limbs
-# (a broom); grown among neighbours (scenes/cohort.toml) it clears its trunk (section 36).
+# marked below, grown with axis categories (trunk, branch, twig; sections 37-38).
+# Targets in treegen/study.py; reference photo in reference_local/ (not in the repository).
 [meta]
 name = "betula_pendula_buds"
 reference_age = 50
@@ -21,19 +21,26 @@ shadow_depth = 12
 shadow_scale = 0.3291       # m: the size the shadow is measured in (fades as shadow_b per scale)
 shadow_cell = 0.3291        # m: grid resolution only; finer is slower, much the same tree; keep <= scale
 shoot_length = 0.12         # birch: faster height growth (oak 0.1)
-resource_per_light = 2.8984
+resource_per_light = 2.0     # birch: with leaves on every shoot node (oak 2.8984, buds only)
+leaves = "shoots"           # birch: a leaf on every node of last season's shoots (section 36)
 apical_control = 0.5573
 apical_control_old = 0.50   # birch: the leader keeps its lead to old age (oak 0.42 over 200 y)
-apical_dominance = 1.4      # birch: no lateral breaks within 1.4 m of its axis tip: one leader to the top
-seedling_years = 50         # how long the dominance lasts (fades as exp(-year / 50))
-shed_threshold = 0.2        # birch: flat, no age ramp (section 36). The oak's ramp to 0.35 shed
-                            # the leader by 30 years: the whole tree sits at the threshold
-max_height = 45.0           # m; hydraulic limit by height
+# axis categories (section 37): trunk, branch, twig; a lateral starts one category down.
+# They replace apical dominance: the trunk holds its lead because branches are weaker sinks
+axis_sink = [1.0, 0.3, 0.15]     # sink strength in the resource sharing
+axis_max_shoot = [5, 3, 2]       # most internodes a season (x shoot_length: 0.6 m for the trunk)
+axis_angle = [0, 55, 110]        # set point from vertical: trunk up, limbs out, twigs hanging
+axis_branch_years = 14           # a branch's own tip grows on as a twig after 14 seasons
+axis_twig_years = 6              # a twig's tip stops after 6 and stays a spur
+shed_measure = "exposure"   # birch: shed by the mean light of a branch's leaves (section 38)
+shed_threshold = 0.4        # birch: flat, no age ramp (section 36)
+max_height = 28.0           # m; birch: shoots shorten toward it, so height follows
+                            # h = 28 (1 - exp(-0.6 t / 28)): 10, 18, 24 m at 20, 50, 90 years
 max_path = 66.5799          # m; hydraulic limit by path length from the root
 respiration = 0.0176        # maintenance upkeep per metre of sapwood path
 wood_set = 0.1951           # growth-time droop
 reaction_wood = 0.3592      # per metre: limbs pull back toward the way they grew
-bud_life = 10               # birch: buds must outlive the dominance zone below
+bud_life = 10               # birch
 lateral_buds = 1            # acrotony: one lateral bud per season's shoot, at its end
 branching_angle = 45.0       # calib19 rank 3 had 37.7; 45 fills and rounds the 80-year crown
 phyllotaxis = 137.5
@@ -45,7 +52,7 @@ max_order = 4
 min_radius_for_mesh = 0.04
 
 [radii]
-pipe_exponent = 2.4         # birch: thicker wood for its tips, so long limbs do not sag to the ground         # fitted with tip_radius to open-grown DBH at 20, 80 and 200 y
+pipe_exponent = 2.8         # birch: fitted to DBH 0.40 m at 50 y and 0.55 m at 90 y with axis categories
 tip_radius = 0.0045         # m; a 9 mm current-year shoot
 trunk_flare = { amount = 0.4, height = 0.08 }
 junction_swell = 1.15

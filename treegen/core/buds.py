@@ -445,6 +445,22 @@ def _set_point_at(direction, ang, phi):
     return np.where((ang > 0)[:, None], side, out)
 
 
+def _erfinv(y):
+    """Inverse error function (Giles 2010, single precision), for normal draws from hashes."""
+    w = -np.log((1.0 - y) * (1.0 + y))
+    lo = w < 5.0
+    wl, wh = w - 2.5, np.sqrt(np.maximum(w, 5.0)) - 3.0
+    pl = 2.81022636e-08
+    for c in (3.43273939e-07, -3.5233877e-06, -4.39150654e-06, 0.00021858087, -0.00125372503,
+              -0.00417768164, 0.246640727, 1.50140941):
+        pl = c + pl * wl
+    ph = -0.000200214257
+    for c in (0.000100950558, 0.00134934322, -0.00367342844, 0.00573950773, -0.0076224613,
+              0.00943887047, 1.00167406, 2.83297682):
+        ph = c + ph * wh
+    return np.where(lo, pl, ph) * y
+
+
 def _reiterate(nodes, N, levels, carried, live):
     """No trunk bud is left: the axis that carries most of the tree's tips becomes trunk.
 
@@ -613,6 +629,7 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
         ang_cat[0] = 0.0 if not B["axis_angle"] else ang_cat[0]
     branch_years = int(B["axis_branch_years"])
     twig_years = int(B["axis_twig_years"])
+    vig_spread = B["axis_vigour_spread"]
     shed_thr, max_age = B["shed_threshold"], params["meta"]["max_age"]
     shed_young = shed_thr
     shed_old = B["shed_threshold_old"] if B["shed_threshold_old"] > 0 else shed_thr
@@ -642,6 +659,7 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
         "stem": (bool, (), False),                                  # on the main stem (orthotropic)
         "cat": (np.int8, (), 0),                                    # axis category: 0 trunk, 1 branch, 2 twig
         "axis_birth": (np.float32, (), 0.0),                        # season this node's axis began
+        "vigour": (np.float64, (), 1.0),                            # its axis's drawn vigour (axis_vigour_spread)
         "moment": (np.float64, (), 0.0),                            # last season's bending moment, N m
     })
     archive: list = []                                              # shed wood, see _archive_shed
@@ -771,8 +789,8 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
             if branch_years > 0:                  # an old branch's own tip grows on as a twig
                 old_tip = buds.terminal[:M] & (nodes.cat[:N][bnode] == 1) &                     (year - nodes.axis_birth[:N][bnode] >= branch_years)
                 bcat = np.where(old_tip, 2, bcat)
-            w_node = w_node * sink[nodes.cat[:N]]
-            w_bud = w_bud * sink[bcat]
+            w_node = w_node * sink[nodes.cat[:N]] * nodes.vigour[:N]
+            w_bud = w_bud * sink[bcat] * np.where(buds.terminal[:M], nodes.vigour[:N][bnode], 1.0)
         denom = np.zeros(N)
         np.add.at(denom, par[1:], (w_node * Q)[1:])
         np.add.at(denom, bnode, w_bud * qb)
@@ -802,7 +820,12 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
             # h = H (1 - exp(-c t / H)) at most (Ryan and Yoder 1997). Fewer internodes, not
             # shorter ones: an internode stays about one light cell long, as the shadows assume
             grow = grow * np.clip(1.0 - pos[bnode, 1] / h_max, 0.0, 1.0)
-            count = np.where((vb >= 1) & (cap > 0), np.maximum(np.floor(grow), 1), 0).astype(np.int64)
+            # a fraction of an internode grows as a whole one that often (seeded), never as a
+            # short one: short internodes pile leaves into one light cell and darken it
+            whole = np.floor(grow)
+            extra = hash01(nodes.uid[bnode] * 7919 + year, seed, 31) < grow - whole
+            count = np.where((vb >= 1) & (cap > 0), whole + extra, 0).astype(np.int64)
+            grow = count.astype(np.float64)
         else:
             count = np.minimum(np.floor(vb).astype(np.int64), cap)
         if dominance > 0:                         # juvenile apical dominance: laterals near their axis tip wait
@@ -853,6 +876,12 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
             if axes:
                 nodes.cat[s] = cat_s
                 nodes.axis_birth[s] = np.where(starts_axis, year, nodes.axis_birth[p])
+                if vig_spread > 0:                # each new axis draws its vigour (AMAP's stochastic fates)
+                    u = np.clip(hash01(uids, seed, 37), 1e-6, 1 - 1e-6)
+                    z = math.sqrt(2.0) * _erfinv(2.0 * u - 1.0)
+                    drawn = np.exp(vig_spread * z - 0.5 * vig_spread ** 2)
+                    nodes.vigour[s] = np.where(starts_axis & (cat_s > 0), drawn,
+                                               np.where(starts_axis, 1.0, nodes.vigour[p]))
             nodes.pos[s] = nodes.pos[p] + d * length[act, None]
             nodes.path[s] = nodes.path[p] + length[act]
             nodes.dir0[s] = d

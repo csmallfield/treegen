@@ -86,8 +86,14 @@ def label(variant: str | None) -> str:
 
 
 def tag(variant: str | None) -> str:
-    """A file-name-safe tag for a variant."""
-    return "base" if not variant else label(variant).replace(";", "_").replace("=", "")
+    """A file-name-safe tag for a variant; a long one is cut and given a hash, for Windows paths."""
+    if not variant:
+        return "base"
+    t = label(variant).replace(";", "_").replace("=", "").replace("[", "").replace("]", "").replace(",", "-")
+    if len(t) > 60:
+        import hashlib
+        t = t[:48] + "_" + hashlib.sha1(variant.encode()).hexdigest()[:10]
+    return t
 
 
 def grow_and_measure(species, variant, scene_name, seed, age, png_dir=None) -> dict:

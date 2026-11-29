@@ -1931,3 +1931,48 @@ weak branch sink, and width is held by the determinate twigs.
   spurs and long pendulous twigs.
 - **No variety between seeds:** the seed only sets azimuths.
 - **Not adopted;** the oak has not been tried with categories.
+
+## 38. The birch adopted with axis categories (2026-11-29)
+
+Two more defects of the same kind as section 37's top cell were found and fixed:
+- **Short shoots high up:** when the height curve left a shoot less than one internode
+  for the season, it still grew one short internode. High branches and twigs then
+  stacked a leaf in the same light cell every year until it went dark. Exposure
+  shedding then removed nearly everything above 15 m, which left a bare whip at the
+  top. Now a fraction of an internode grows as a whole internode that often (seeded),
+  so internodes stay about one cell long.
+- **Long variant names:** `bud_sweep.py` file names over 60 characters are cut and
+  given a hash, because Windows refused the paths.
+
+With those fixed, exposure shedding (the mean light of a branch's leaves) keeps the top
+whole on every seed, and the lost top of section 37 is gone. The birch file now uses
+axis categories. Apical dominance and `seedling_years`, flagged in section 35 as
+stand-ins, are off. Settings and reasons are in `species/betula_buds.toml`.
+
+| birch, open field | h20 / h50 / h90 (m) | DBH50 / DBH90 (m) | w50 / w90 (m) | lead50 / lead90 | t25 / t50 at 90 y | clear trunk (m) | profile error 50 / 90 |
+|---|---|---|---|---|---|---|---|
+| section 36 (flat shedding) | 9.8 / 22.7 / 27.4 | 0.46 / 1.01 | 6.8 / 12.4 | 0.96 / 0.94 | 0.53 / 0.37 | 0.3 | 0.066 / 0.054 |
+| adopted now (5 seeds) | 9.5 / 18.2 / 23.7 | 0.34 / 0.58 | 8.3 / 8.4 | 0.69 / 0.74 | 0.87 / 0.59 | 2.5-2.8 | 0.078 / 0.070 |
+| targets / photo | 10-14 / 17-24 / 20-27 | 0.40 / 0.55 | about 0.34 h | 1 | about 1.0 / 0.75 | about 0.3 h | 0 |
+
+Seed spread is a few hundredths in every column. Leader reach below 1 comes from
+upper limbs nearly as thick as the stem above them. By eye there is one leader to the
+top.
+
+Tried and not adopted:
+- **A drawn vigour per axis** (`axis_vigour_spread`, lognormal): it breaks the
+  regular rows of limbs, and at 50 years it looks more natural. But vigorous low limbs
+  sprawl, giving 11-21 m crowns at 90 years. Left in at 0 (off).
+- **Longer shadows** (`shadow_depth` 20, `shadow_b` 1.4): a slightly higher clear
+  trunk (3.0 m) and a more open crown. Not adopted, because the shadow settings are
+  physics shared with the oak.
+- **Stricter exposure shedding** (0.45-0.5): it barely thins the limbs. In this
+  narrow, open crown nearly every limb's leaves are well lit.
+
+Still open, by eye against the photo:
+- **The limbs come in regular rows,** one per season of trunk growth, all of much the
+  same length. The photo has fewer, longer limbs at irregular spacing.
+- **The clear trunk is low:** 2.5-2.8 m against about 0.3 of the height.
+- **The crown is a column;** the photo's is widest at about a third of its height.
+- **The hanging twigs** are short curtains, not the photo's long pendulous sprays.
+- **The oak has not been tried with categories.**

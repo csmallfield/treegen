@@ -136,6 +136,10 @@ SCHEMA: list[Param] = [
       doc="Determinate twigs: a twig axis's tip stops extending after this many seasons (an aged "
           "branch tip after axis_branch_years + this) and stays a spur, a leafy bud that adds no "
           "wood. 0 = twigs extend for ever"),
+    P("buds", "axis_vigour_spread", 0.0, lo=0, hi=2,
+      doc="Each new branch or twig axis draws a vigour multiplying its sink strength, lognormal "
+          "with this sigma and mean 1 (stochastic bud fates, as in the AMAP models), so a few limbs "
+          "lead and the rest stay minor. 0 = every axis of a category is equal"),
     P("buds", "apical_control_seedling", 0.0, lo=0, hi=1,
       doc="Juvenile apical control (the age-decaying lambda of Stava et al. 2014): lambda in the "
           "first season, relaxing to the apical_control schedule as exp(-year / seedling_years), so "
