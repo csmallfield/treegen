@@ -295,3 +295,29 @@ def test_leaves_on_shoots_gather_light_the_buds_alone_miss(bud_oak):
     buds, shoots = light("buds"), light("shoots")
     assert buds[0] == shoots[0]                                     # the seedling: one bud, no shoot yet
     assert shoots[-1] > 1.5 * buds[-1]
+
+
+AXES = {"axis_max_shoot": [5, 3, 1], "axis_sink": [1.0, 0.3, 0.15], "axis_angle": [0, 55, 110],
+        "leaves": "shoots", "apical_dominance": 0.0}
+
+
+def test_axis_categories_step_down_from_trunk_to_twig(bud_oak):
+    got = {}
+
+    def look(s):
+        N, n = s["N"], s["nodes"]
+        got.update(cat=n.cat[:N].copy(), par=n.parent[:N].copy(), main=n.main[:N].copy())
+    grow_buds(plain(calib11(bud_oak), **AXES), Scene(), 3, 12, inspect=look)
+    cat, par, main = got["cat"], got["par"], got["main"]
+    assert set(np.unique(cat)) == {0, 1, 2}
+    i = np.arange(1, len(cat))
+    assert np.all(cat[i][main[i]] == cat[par[i]][main[i]])          # an axis keeps its category
+    lat = i[~main[i]]
+    assert np.all(cat[lat] == np.minimum(cat[par[lat]] + 1, 2))     # a lateral starts one down
+
+
+def test_determinate_twigs_stop_growing(bud_oak):
+    def twig_length(years):
+        g = grow_buds(plain(calib11(bud_oak), **AXES, axis_twig_years=years), Scene(), 3, 15)
+        return len(g.pos)
+    assert twig_length(2) < twig_length(0)                          # stopped twigs add no wood

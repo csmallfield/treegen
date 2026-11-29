@@ -53,6 +53,7 @@ def parse_variant(text: str | None) -> list[tuple[str, str]]:
 
 def load_params(species, variant: str | None = None) -> dict:
     """Species parameters with a variant's overrides, each cast to the type it replaces."""
+    import json
     from .schema import load_species, validate
     p = load_species(species)
     for key, value in parse_variant(variant):
@@ -60,6 +61,8 @@ def load_params(species, variant: str | None = None) -> dict:
         old = p[g][n]
         if isinstance(old, str):
             p[g][n] = value
+        elif isinstance(old, list):
+            p[g][n] = json.loads(value)
         elif isinstance(old, bool):
             p[g][n] = value.lower() in ("1", "true", "yes")
         else:

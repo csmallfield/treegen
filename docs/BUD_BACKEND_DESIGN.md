@@ -1842,3 +1842,92 @@ Tropism 0.15 is the nearest by eye at 50 years. It is not adopted, because of th
 - **`bud_sheet.py`:** rows follow the report's order.
 - **Scenes by path:** `--scene` also takes a path to a scene file, so trial scenes need
   not go in `scenes/`.
+
+## 37. Axis categories, and an outside review (2026-11-29)
+
+Sections 34-36 kept attacking the same failures with the bud model's own levers. This
+round added the missing mechanism from section 34, axis categories by physiological
+age. In parallel it asked an independent review (a separate model, given the code and
+this document, not the conclusions) for other approaches. Birch, seeds 42, 3 and 17,
+open field throughout.
+
+### The review
+
+- **It agreed with the diagnosis:** branches need to be a different kind of axis.
+- **It disagreed on the means.** Borchert-Honda sharing is zero-sum and local to
+  each fork, so per-category sink weights only re-share one pool. Growth should be
+  demand-driven by category instead:
+  - The trunk extends at its own rate.
+  - Branches extend at a rate that falls with age.
+  - Twigs are determinate short shoots.
+- **Accounting defects:**
+  - **Shedding by light per internode** really measures bud density. A vigorous or
+    slow-growing branch looks starved.
+  - **The stem rule** sheds a living leader as a branch. This killed every
+    stronger-leader trial in sections 33 and 36.
+  - **Wasted resource:** `floor()` throws away the sub-unit share. At 50 years about
+    60% of the resource is lost this way, against 5% to respiration.
+  - **Phantom leaves:** dormant buds on bare wood cast shade and gather light.
+  - **Short shadows:** they reach 3.9 m and fade every 0.58 m, so a crown 5 m above a
+    low limb casts nothing on it.
+- **Baseline:** the old colonization backend, untuned, scores as well on shape (birch
+  at 50 years: h 18.3 m, w 8.1 m, taper 0.96 / 0.60, clear trunk 3.2 m, profile error
+  0.066). It is the bar to beat, though by eye its limbs meander and do not arch.
+
+### What was built
+
+All of it is opt-in: with no `axis_` setting, the oak and birch grow exactly as before.
+- **Categories:** `axis_sink`, `axis_max_shoot` and `axis_angle` per category (trunk,
+  branch, twig). A lateral starts one category down.
+- **Branch ageing:** `axis_branch_years`. After this many seasons a branch's own tip
+  grows on as a twig (AMAP's ageing along an axis).
+- **Determinate twigs:** `axis_twig_years`. A twig's tip stops after this many seasons
+  and stays a spur: a leafy bud that adds no wood.
+- **Reiteration:** if no trunk bud is left, the axis carrying most of the tips becomes
+  trunk, along with the path to it from the root.
+- **The trunk is not a branch:** with categories it is shed only if it gets no light.
+- **Height:** with categories, the hydraulic limit cuts the internodes a shoot grows
+  by (1 - height / max_height), so the leader follows h = H (1 - exp(-c t / H)). It
+  is fewer internodes, not shorter ones. Shorter internodes packed about 11 leaves
+  into the top light cell, and since every leaf but a bud's own shades its cell, the
+  top of the tree went dark and the leader was shed as starved.
+- **`shed_measure = "exposure"`:** shed by the mean light of a branch's leaf sites
+  instead of light per internode.
+
+### Results
+
+| birch, 3 seeds | h20 / h50 / h90 (m) | DBH50 / DBH90 (m) | w50 / w90 (m) | lead50 / lead90 | t25 / t50 at 50 y | clear trunk (m) | profile error 50 / 90 |
+|---|---|---|---|---|---|---|---|
+| adopted (flat shedding, section 36) | 9.8 / 22.7 / 27.4 | 0.46 / 1.01 | 6.8 / 12.4 | 0.96 / 0.94 | 0.66 / 0.44 | 0.3 | 0.066 / 0.054 |
+| categories, twigs 8 y, pipe 2.8 | 9.5 / 18.3 / 20.1 +- 5.2 | 0.31 / 0.45 | 7.6 / 8.0 | 0.74 / 0.98 | 1.05 / 0.73 | 2.5 | 0.082 / 0.137 |
+| targets / photo | 10-14 / 17-24 / 20-27 | 0.40 / 0.55 | about 0.34 h | 1 | about 1.0 / 0.75 | about 0.3 h | 0 |
+
+Settings for the second row:
+- leaves on shoots, `max_height` 28, resource per light 2.0
+- `axis_max_shoot` [5, 3, 1], `axis_sink` [1, 0.3, 0.15], `axis_angle` [0, 55, 110]
+- `axis_branch_years` 14, `axis_twig_years` 8
+- shedding per internode, 0.2
+- pipe exponent 2.8
+- no apical dominance
+
+This is the first bud-model birch with the photo's skeleton in the open field, with
+no neighbours and no apical dominance:
+- one leader
+- a near-column trunk, clear of limbs to 2.5 m
+- subordinate limbs, and a bounded crown width
+- height and DBH near their targets
+
+The exposure measure changed little in this setup: the low limbs are cleared by the
+weak branch sink, and width is held by the determinate twigs.
+
+### Still open
+
+- **The top is lost on some seeds by 90 years** (height 20.1 +- 5.2 m).
+- **A bare whip at the top on others:** young branches high on the trunk, 1-5 years
+  old, are shed by the dozens each year although they are well lit. This is the
+  per-internode bias the review described, and exposure shedding did not cure it here.
+- **The crown is sparse and the limbs are stubby,** against the photo's mass of fine
+  hanging twigs. Twigs are short-lived and few. Birch carries most of its leaves on
+  spurs and long pendulous twigs.
+- **No variety between seeds:** the seed only sets azimuths.
+- **Not adopted;** the oak has not been tried with categories.

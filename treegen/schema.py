@@ -118,6 +118,24 @@ SCHEMA: list[Param] = [
     P("buds", "max_shoot", 12, "int", lo=1, hi=40,
       doc="Most internodes one bud adds in a season, each shoot_length long: the species' greatest "
           "annual extension (max_shoot x shoot_length). Resource beyond it is not used"),
+    P("buds", "axis_sink", [], "list",
+      doc="Axis categories by physiological age (Barthelemy and Caraglio 2007; GreenLab): sink "
+          "strength of trunk, branch and twig axes in the resource sharing, e.g. [1, 0.6, 0.3]. A "
+          "lateral starts an axis one category down. [] with the other axis_ settings empty = off"),
+    P("buds", "axis_max_shoot", [], "list",
+      doc="Most internodes a season for trunk, branch and twig axes; 1 makes twigs short (spur) "
+          "shoots. [] = max_shoot for all"),
+    P("buds", "axis_angle", [], "list", unit="deg",
+      doc="Gravitropic set point of trunk, branch and twig axes from vertical. [] = up for the "
+          "trunk, lateral_angle for the others"),
+    P("buds", "axis_branch_years", 0, "int", lo=0, hi=200, unit="years",
+      doc="Physiological ageing along a branch: after this many seasons a branch axis's own tip "
+          "grows on as a twig (axis_max_shoot[2] internodes a season), so a branch has a "
+          "species-typical length. 0 = branches never age"),
+    P("buds", "axis_twig_years", 0, "int", lo=0, hi=200, unit="years",
+      doc="Determinate twigs: a twig axis's tip stops extending after this many seasons (an aged "
+          "branch tip after axis_branch_years + this) and stays a spur, a leafy bud that adds no "
+          "wood. 0 = twigs extend for ever"),
     P("buds", "apical_control_seedling", 0.0, lo=0, hi=1,
       doc="Juvenile apical control (the age-decaying lambda of Stava et al. 2014): lambda in the "
           "first season, relaxing to the apical_control schedule as exp(-year / seedling_years), so "
@@ -131,6 +149,10 @@ SCHEMA: list[Param] = [
           "apical_dominance fall by e every this-many years"),
     P("buds", "shed_threshold", 0.0, lo=0, hi=1,
       doc="A branch gathering less light than this per internode is shed. 0 = never"),
+    P("buds", "shed_measure", "internode", "str", choices=("internode", "exposure"),
+      doc="What shed_threshold is compared with: 'internode', a branch's light per internode (the "
+          "paper; with lateral_buds it reads bud density, so vigorous shoots look starved), or "
+          "'exposure', the mean light of its leaf sites (buds, and leaves with leaves = 'shoots')"),
     P("buds", "shed_threshold_old", 0.0, lo=0, hi=1,
       doc="shed_threshold at max_age; the threshold moves to it over the tree's life as "
           "apical_control does, so an old tree drops limbs a young one keeps. 0 = no change"),

@@ -58,6 +58,14 @@ buds low on a shoot never break, and old wood rarely sprouts again; without this
 every 10 cm of old limb keeps a bud that can grow into a branch decades later
 when the crown opens. 0 = buds wait forever, as in the paper.
 
+Axis categories (physiological age; Barthelemy and Caraglio 2007, the AMAP and
+GreenLab models): with any axis_ setting given, every axis is trunk (0), branch (1)
+or twig (2), and a lateral bud starts an axis one category below the axis it sits
+on. Each category has its own sink strength in the resource sharing (multiplying
+its Borchert-Honda weight), its own most internodes a season (1 makes twigs short
+shoots, as birch spurs), and its own set point. Reiteration: if no trunk bud is
+left, the axis carrying most of the tree's tips becomes trunk from there on.
+
 Between gathering and allocating, a branch whose gathered light per internode is
 below shed_threshold is shed with its buds (Takenaka 1994, as in the paper): it
 costs the tree more than it earns. Apical control lambda moves from its young to
@@ -418,8 +426,14 @@ def _sample_by_cell(field_, pts):
 def _set_point(direction, on_stem, angle, phi):
     """Each shoot's gravitropic set point: up on the main stem, else angle from vertical
     in the shoot's own azimuth (phi where the shoot points straight up)."""
+    ang = np.where(on_stem, 0.0, angle)
+    return _set_point_at(direction, ang, phi)
+
+
+def _set_point_at(direction, ang, phi):
+    """Set point ang (radians, per shoot) from vertical in the shoot's own azimuth; 0 = up."""
     out = np.tile(UP, (len(direction), 1))
-    if angle <= 0:
+    if not np.any(ang > 0):
         return out
     h = direction.copy()
     h[:, 1] = 0.0
@@ -427,8 +441,30 @@ def _set_point(direction, on_stem, angle, phi):
     flat = hn < 1e-6
     h[flat] = np.stack([np.cos(phi[flat]), np.zeros(flat.sum()), np.sin(phi[flat])], axis=1)
     h /= np.maximum(np.linalg.norm(h, axis=1, keepdims=True), 1e-12)
-    side = math.sin(angle) * h + math.cos(angle) * UP
-    return np.where(on_stem[:, None], out, side)
+    side = np.sin(ang)[:, None] * h + np.cos(ang)[:, None] * UP
+    return np.where((ang > 0)[:, None], side, out)
+
+
+def _reiterate(nodes, N, levels, carried, live):
+    """No trunk bud is left: the axis that carries most of the tree's tips becomes trunk.
+
+    Follows the path from the root into the child carrying more than half the live tips;
+    that path, and the axis it ends on from there to its tip, are promoted (category 0,
+    orthotropic), so its terminal bud grows on as the leader and its new laterals as
+    branches, and no branch-category wood is left below the new trunk to be shed."""
+    par = nodes.parent[:N]
+    crown = live & (carried > 0.5 * carried[0])
+    if not crown[1:].any():
+        return
+    deep = np.flatnonzero(crown)[np.argmax(nodes.depth[:N][crown])]
+    main_ = nodes.main[:N]
+    axis = np.arange(N)
+    for lvl in levels[1:]:
+        axis[lvl] = np.where(main_[lvl], axis[par[lvl]], lvl)
+    on = live & (axis == axis[deep]) & (nodes.path[:N] >= nodes.path[deep])
+    on |= crown                                   # and the path to it from the root
+    nodes.cat[:N][on] = 0
+    nodes.stem[:N][on] = True
 
 
 def _below(base, par, levels):
@@ -439,7 +475,7 @@ def _below(base, par, levels):
     return mark
 
 
-def _shed(nodes, N, levels, Q, threshold, year, max_ring=np.inf):
+def _shed(nodes, N, levels, Q, threshold, year, max_ring=np.inf, sites=None, trunk_cat=False):
     """Mark branches whose light per internode is below threshold; returns the shed mask or None.
 
     A branch is a lateral axis with everything it carries. Its size is its internode
@@ -467,7 +503,10 @@ def _shed(nodes, N, levels, Q, threshold, year, max_ring=np.inf):
         np.add.at(size, par[lvl], size[lvl])
         np.add.at(tips, par[lvl], tips[lvl])
     small = nodes.ring[:N] < max_ring
-    starved = live & np.where(small, Q < threshold * size, Q <= 0.0)
+    per = size if sites is None else sites                         # internodes, or leaf sites
+    starved = live & np.where(small, Q < threshold * per, Q <= 0.0)
+    if trunk_cat:                                                   # axis categories: the trunk is not
+        starved &= (nodes.cat[:N] != 0) | (Q <= 0.0)               # a branch; it goes only if it gets no light
     crown = tips > 0.5 * tips[0]                                    # one path from the root
     base = starved & ~nodes.main[:N] & ~crown
     base[0] = False
@@ -559,6 +598,21 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
     dominance = B["apical_dominance"]
     leaf_shoots = B["leaves"] == "shoots"
     max_shoot = int(B["max_shoot"])
+    shed_exposure = B["shed_measure"] == "exposure"
+    # axis categories by physiological age: 0 trunk, 1 branch, 2 twig (a lateral starts one down)
+    axes = bool(B["axis_sink"] or B["axis_max_shoot"] or B["axis_angle"])
+    if axes:
+        def per_cat(name, fill):
+            v = list(B[name]) or [fill] * 3
+            if len(v) != 3:
+                raise ValueError(f"buds.{name} needs three values (trunk, branch, twig), got {v}")
+            return np.array(v, float)
+        sink = per_cat("axis_sink", 1.0)
+        cap_cat = per_cat("axis_max_shoot", float(max_shoot)).astype(np.int64)
+        ang_cat = np.radians(per_cat("axis_angle", B["lateral_angle"]))
+        ang_cat[0] = 0.0 if not B["axis_angle"] else ang_cat[0]
+    branch_years = int(B["axis_branch_years"])
+    twig_years = int(B["axis_twig_years"])
     shed_thr, max_age = B["shed_threshold"], params["meta"]["max_age"]
     shed_young = shed_thr
     shed_old = B["shed_threshold_old"] if B["shed_threshold_old"] > 0 else shed_thr
@@ -586,6 +640,8 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
         "path": (np.float64, (), 0.0),                              # m of wood from the root
         "dir0": (np.float64, (3,), 0.0),                            # direction it grew in (set point)
         "stem": (bool, (), False),                                  # on the main stem (orthotropic)
+        "cat": (np.int8, (), 0),                                    # axis category: 0 trunk, 1 branch, 2 twig
+        "axis_birth": (np.float32, (), 0.0),                        # season this node's axis began
         "moment": (np.float64, (), 0.0),                            # last season's bending moment, N m
     })
     archive: list = []                                              # shed wood, see _archive_shed
@@ -663,7 +719,13 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
 
         # ---- shed branches that gather too little light for their size --------------------------
         if shed_thr > 0:
-            shed = _shed(nodes, N, levels, Q, shed_thr, year, max_ring)
+            sites = None
+            if shed_exposure:                     # judged by its leaves' mean exposure
+                sites = own.astype(np.float64)
+                np.add.at(sites, bnode, 1.0)
+                for lvl in reversed(levels[1:]):
+                    np.add.at(sites, par[lvl], sites[lvl])
+            shed = _shed(nodes, N, levels, Q, shed_thr, year, max_ring, sites, axes)
             if shed is not None:
                 stats["shed_nodes"] += int(shed.sum())
                 buds.keep(~shed[bnode])
@@ -681,6 +743,8 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
             lvl = lvl[live[lvl]]
             np.add.at(carried, par[lvl], carried[lvl])
         nodes.ring[:N] += carried
+        if axes and not np.any(nodes.cat[:N][bnode[buds.terminal[:M]]] == 0):
+            _reiterate(nodes, N, levels, carried, live)
         upkeep = 0.0
         if resp > 0:                               # sapwood from every live tip to the root
             tip = live & (kids == 0)
@@ -694,7 +758,7 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
             # not used to share it out: sharing by it shifted growth to the base of the tree
             f_path = np.clip(1.0 - nodes.path[:N][bnode] / p_max, 0.0, 1.0)
             budget = float((qb * f_path).sum() / max(qb.sum(), 1e-12))
-        if h_max > 0:
+        if h_max > 0 and not axes:                # (with axis categories, height shortens shoots instead)
             q_node = q_node * np.clip(1.0 - pos[:, 1] / h_max, 0.0, 1.0)
             qb = q_node[bnode]
             Q = gather(q_node, bnode, qb)
@@ -702,6 +766,13 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
         # ---- 3. allocate resource, root to tips (extended Borchert-Honda) -----------------------
         w_node = np.where(nodes.main[:N], lam, 1.0 - lam)
         w_bud = np.where(buds.terminal[:M], lam, 1.0 - lam)
+        if axes:                                  # sink strength by category (GreenLab)
+            bcat = np.minimum(nodes.cat[:N][bnode] + (~buds.terminal[:M]), 2)
+            if branch_years > 0:                  # an old branch's own tip grows on as a twig
+                old_tip = buds.terminal[:M] & (nodes.cat[:N][bnode] == 1) &                     (year - nodes.axis_birth[:N][bnode] >= branch_years)
+                bcat = np.where(old_tip, 2, bcat)
+            w_node = w_node * sink[nodes.cat[:N]]
+            w_bud = w_bud * sink[bcat]
         denom = np.zeros(N)
         np.add.at(denom, par[1:], (w_node * Q)[1:])
         np.add.at(denom, bnode, w_bud * qb)
@@ -718,7 +789,22 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
                      "shed_threshold": shed_thr, "upkeep": upkeep})
 
         # ---- 4. bud fate: floor(v) internodes; prolepsis keeps this season's buds waiting -------
-        count = np.minimum(np.floor(vb).astype(np.int64), max_shoot)
+        cap = cap_cat[bcat] if axes else np.full(M, max_shoot)
+        if axes and twig_years > 0:               # determinate twigs: the tip stops and stays a spur
+            age_ax = year - nodes.axis_birth[:N][bnode]
+            c_ax = nodes.cat[:N][bnode]
+            done = np.where(c_ax == 2, age_ax >= twig_years,
+                            (c_ax == 1) & (branch_years > 0) & (age_ax >= branch_years + twig_years))
+            cap = np.where(buds.terminal[:M] & done, 0, cap)
+        grow = np.minimum(vb, cap)                # internodes' worth of shoot this season
+        if axes and h_max > 0:
+            # hydraulic limit: shoots grow less with height, so the leader follows
+            # h = H (1 - exp(-c t / H)) at most (Ryan and Yoder 1997). Fewer internodes, not
+            # shorter ones: an internode stays about one light cell long, as the shadows assume
+            grow = grow * np.clip(1.0 - pos[bnode, 1] / h_max, 0.0, 1.0)
+            count = np.where((vb >= 1) & (cap > 0), np.maximum(np.floor(grow), 1), 0).astype(np.int64)
+        else:
+            count = np.minimum(np.floor(vb).astype(np.int64), cap)
         if dominance > 0:                         # juvenile apical dominance: laterals near their axis tip wait
             reach = dominance * math.exp(-(year - 1) / seed_years)
             if reach > 0.01:
@@ -738,7 +824,7 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
             raise RuntimeError(f"bud model passed {MAX_LIVE} live nodes at year {year}: "
                                "lower buds.resource_per_light or raise buds.shoot_length")
         count_g = count[go]
-        length = shoot * np.minimum(vb[go], max_shoot) / count_g   # a shoot is at most max_shoot internodes long
+        length = shoot * grow[go] / count_g       # a shoot is at most cap internodes long
         cur = bnode[go].copy()
         cur_dir = buds.dir[:M][go].copy()
         light = vdir[cur]
@@ -751,7 +837,12 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
             p = cur[act]
             starts_axis = lateral_start[act] & (k == 0)
             on_stem = nodes.stem[p] & ~starts_axis
-            set_pt = _set_point(cur_dir[act], on_stem, gsa, nodes.phi[p])
+            if axes:
+                cat_s = np.where(starts_axis, np.minimum(nodes.cat[p] + 1, 2), nodes.cat[p])
+                on_stem = cat_s == 0
+                set_pt = _set_point_at(cur_dir[act], ang_cat[cat_s], nodes.phi[p])
+            else:
+                set_pt = _set_point(cur_dir[act], on_stem, gsa, nodes.phi[p])
             d = normalize(cur_dir[act] + xi * light[act] + eta * set_pt)
             s = nodes.reserve(len(act))
             ids = np.arange(s.start, s.stop)
@@ -759,6 +850,9 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
             next_uid += len(act)
             nodes.uid[s] = uids
             nodes.stem[s] = on_stem
+            if axes:
+                nodes.cat[s] = cat_s
+                nodes.axis_birth[s] = np.where(starts_axis, year, nodes.axis_birth[p])
             nodes.pos[s] = nodes.pos[p] + d * length[act, None]
             nodes.path[s] = nodes.path[p] + length[act]
             nodes.dir0[s] = d
