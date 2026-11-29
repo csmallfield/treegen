@@ -23,7 +23,7 @@ class Param:
     group: str
     name: str
     default: Any
-    kind: str = "float"          # float | int | str | curve | range | dict | list
+    kind: str = "float"          # float | int | str | bool | curve | range | dict | list
     lo: float | None = None
     hi: float | None = None
     unit: str = ""
@@ -140,6 +140,13 @@ SCHEMA: list[Param] = [
       doc="Each new branch or twig axis draws a vigour multiplying its sink strength, lognormal "
           "with this sigma and mean 1 (stochastic bud fates, as in the AMAP models), so a few limbs "
           "lead and the rest stay minor. 0 = every axis of a category is equal"),
+    P("buds", "axis_light_growth", False, "bool",
+      doc="With axis categories: a branch or twig shoot's most internodes a season scale with its "
+          "tip's light (0-1), as in light-driven shoot growth (LIGNUM), so lit limbs outgrow shaded "
+          "ones. The trunk keeps its full rate"),
+    P("buds", "axis_branch_break", 1.0, lo=0, hi=1,
+      doc="With axis categories: the chance (seeded) that a trunk node gets a lateral bud at all, so "
+          "not every season's growth adds a limb (stochastic bud fates, AMAP). 1 = every one does"),
     P("buds", "apical_control_seedling", 0.0, lo=0, hi=1,
       doc="Juvenile apical control (the age-decaying lambda of Stava et al. 2014): lambda in the "
           "first season, relaxing to the apical_control schedule as exp(-year / seedling_years), so "
@@ -317,6 +324,9 @@ def _check(p: Param, v: Any, where: str) -> Any:
         if len(pts) < 1 or any(pts[i + 1][0] < pts[i][0] for i in range(len(pts) - 1)):
             raise SchemaError(f"{where}: curve x values must be ascending")
         v = [list(q) for q in pts]
+    elif p.kind == "bool":
+        if not isinstance(v, bool):
+            raise SchemaError(f"{where}: expected true or false")
     elif p.kind == "dict":
         if not isinstance(v, dict):
             raise SchemaError(f"{where}: expected table")

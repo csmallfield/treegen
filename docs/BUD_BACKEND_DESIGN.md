@@ -1984,3 +1984,45 @@ branch life alone. The next candidates:
 - **Branch extension that depends on light** (the review's demand-driven growth), so
   lit mid-crown limbs outgrow shaded low ones.
 - **Stochastic bud break** on the trunk, so not every season's lateral becomes a limb.
+
+## 39. Irregular, light-driven limbs for the birch (2026-11-29)
+
+Section 38's birch had its limbs in regular rows, one per season of trunk growth, all
+about the same length. Two established mechanisms were added, both opt-in:
+- **`axis_light_growth`:** a branch or twig shoot's most internodes a season scale with
+  its tip's light, as in light-driven shoot growth (LIGNUM). Lit limbs run long and
+  shaded ones stay short. The trunk keeps its full rate.
+- **`axis_branch_break`:** the chance, drawn from the seed, that a trunk node gets a
+  lateral bud at all (stochastic bud fates, AMAP). Not every season adds a limb.
+
+The schema gained a `bool` type for the first.
+
+Adopted for the birch: light growth on, bud break 0.6, branches 24 years, twigs 10.
+Five seeds:
+
+| birch | h50 / h90 (m) | DBH50 / DBH90 (m) | w50 / w90 (m) | lead90 | t25 / t50 at 90 y | clear trunk (m) | profile error 90 |
+|---|---|---|---|---|---|---|---|
+| section 38, open field | 18.2 / 23.7 | 0.34 / 0.58 | 8.3 / 8.4 | 0.74 | 0.87 / 0.59 | 2.8 | 0.070 |
+| now, open field | 18.3 / 23.8 | 0.30 / 0.51 | 11.8 / 12.7 | 0.73 | 0.93 / 0.64 | 3.0 | 0.087 |
+| now, `--scene cohort` | 18.2 / 23.8 | 0.23 / 0.41 | 9.2 / 9.6 | 0.74 | 0.96 / 0.83 | 6.5-7.5 | 0.121 |
+| photo / targets | 17-24 / 20-27 | 0.40 / 0.55 | about 0.34 h | 1 | about 1.0 / 0.75 | about 0.3 h | 0 |
+
+By eye the limbs are now fewer, longer, irregular, thin and arching, with the trunk
+visible between them. This is the photo's structure, and it was preferred over section
+38's tidier column, although the open-field width and profile error are higher.
+- **In the open field** the low limbs, lit from the side, sweep long and low. That is
+  plausible for an open-grown birch.
+- **Grown in the cohort,** the trunk clears to about 0.3 of the height and tapers like
+  the photo's (0.96 / 0.83).
+
+**The photo profile cannot judge a clear trunk.** The birch photo's base is cropped
+(`base_cropped`), so its height bands do not start at the ground, and a tree with a
+clear trunk scores worse than it looks. Trust the profile error for this photo only
+above the lowest band or two.
+
+Still open:
+- **DBH in the cohort is low** (0.41 m at 90 years against 0.55): it carries fewer tips
+  than the open-grown tree.
+- **The fine twig haze** of the photo does not show in skeleton renders. The twig
+  layer itself is still sparse.
+- **The oak has not been tried with categories.**

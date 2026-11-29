@@ -321,3 +321,15 @@ def test_determinate_twigs_stop_growing(bud_oak):
         g = grow_buds(plain(calib11(bud_oak), **AXES, axis_twig_years=years), Scene(), 3, 15)
         return len(g.pos)
     assert twig_length(2) < twig_length(0)                          # stopped twigs add no wood
+
+
+def test_trunk_bud_break_spaces_out_the_limbs(bud_oak):
+    def limbs(p_break):
+        got = {}
+
+        def look(s):
+            N, n = s["N"], s["nodes"]
+            got.update(n=int(((n.cat[:N] == 1) & ~n.main[:N]).sum()))
+        grow_buds(plain(calib11(bud_oak), **AXES, axis_branch_break=p_break), Scene(), 3, 12, inspect=look)
+        return got["n"]
+    assert limbs(0.4) < limbs(1.0)                                  # fewer limbs leave the trunk

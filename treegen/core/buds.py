@@ -630,6 +630,8 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
     branch_years = int(B["axis_branch_years"])
     twig_years = int(B["axis_twig_years"])
     vig_spread = B["axis_vigour_spread"]
+    light_growth = bool(B["axis_light_growth"])
+    branch_break = B["axis_branch_break"]
     shed_thr, max_age = B["shed_threshold"], params["meta"]["max_age"]
     shed_young = shed_thr
     shed_old = B["shed_threshold_old"] if B["shed_threshold_old"] > 0 else shed_thr
@@ -814,6 +816,8 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
             done = np.where(c_ax == 2, age_ax >= twig_years,
                             (c_ax == 1) & (branch_years > 0) & (age_ax >= branch_years + twig_years))
             cap = np.where(buds.terminal[:M] & done, 0, cap)
+        if axes and light_growth:                 # a limb's shoot grows with its tip's light (LIGNUM)
+            cap = np.where(bcat > 0, cap * np.clip(qb, 0.0, 1.0), cap)
         grow = np.minimum(vb, cap)                # internodes' worth of shoot this season
         if axes and h_max > 0:
             # hydraulic limit: shoots grow less with height, so the leader follows
@@ -893,6 +897,8 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
             nodes.phi[s] = np.where(starts_axis, 2 * math.pi * hash01(uids, seed, 23), nodes.phi[p] + phyllo)
             # one lateral bud per new node, or (acrotony) only on the shoot's last nodes
             budded = np.ones(len(act), bool) if acro == 0 else (count_g[act] - k <= acro)
+            if axes and branch_break < 1.0:       # a trunk's lateral bud becomes a limb only so often
+                budded &= ~on_stem | (hash01(uids, seed, 41) < branch_break)
             if budded.any():
                 sb = buds.reserve(int(budded.sum()))
                 buds.node[sb] = ids[budded]

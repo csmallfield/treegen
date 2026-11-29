@@ -2,6 +2,8 @@
 # Experimental: the adopted oak's settings (quercus_buds.toml) with the birch traits
 # marked below, grown with axis categories (trunk, branch, twig; sections 37-38).
 # Targets in treegen/study.py; reference photo in reference_local/ (not in the repository).
+# The photo's look (a trunk clear to a third of its height) comes from growing it among
+# neighbours (--scene cohort); in the open field it keeps long, low, sweeping limbs.
 [meta]
 name = "betula_pendula_buds"
 reference_age = 50
@@ -30,8 +32,10 @@ apical_control_old = 0.50   # birch: the leader keeps its lead to old age (oak 0
 axis_sink = [1.0, 0.3, 0.15]     # sink strength in the resource sharing
 axis_max_shoot = [5, 3, 2]       # most internodes a season (x shoot_length: 0.6 m for the trunk)
 axis_angle = [0, 55, 110]        # set point from vertical: trunk up, limbs out, twigs hanging
-axis_branch_years = 14           # a branch's own tip grows on as a twig after 14 seasons
-axis_twig_years = 6              # a twig's tip stops after 6 and stays a spur
+axis_branch_years = 24           # a branch's own tip grows on as a twig after 24 seasons
+axis_twig_years = 10             # a twig's tip stops after 10 and stays a spur
+axis_light_growth = true         # a limb's shoots grow with its tip's light: lit limbs run long
+axis_branch_break = 0.6          # 60% of trunk nodes get a lateral bud: irregular limb spacing
 shed_measure = "exposure"   # birch: shed by the mean light of a branch's leaves (section 38)
 shed_threshold = 0.4        # birch: flat, no age ramp (section 36)
 max_height = 28.0           # m; birch: shoots shorten toward it, so height follows
