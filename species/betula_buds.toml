@@ -1,0 +1,68 @@
+# Silver birch grown with the bud-based model (docs/BUD_BACKEND_DESIGN.md section 33).
+# Experimental first pass: the adopted oak's settings (quercus_buds.toml) with the
+# birch traits marked below. Targets in scripts/bud_eval.py.
+[meta]
+name = "betula_pendula_buds"
+reference_age = 50
+max_age = 100
+
+[growth]
+model = "buds"
+
+[buds]
+# The oak's settings (quercus_buds.toml) except where marked birch
+light_model = "shadow"      # the paper's shadow propagation
+shadow_sky = "overcast"     # cast from 13 sky directions, CIE standard overcast sky
+ground = "opaque"           # section 31: no light below the ground
+shadow_a = 0.1016
+shadow_b = 1.7614
+shadow_depth = 12
+shadow_scale = 0.3291       # m: the size the shadow is measured in (fades as shadow_b per scale)
+shadow_cell = 0.3291        # m: grid resolution only; finer is slower, much the same tree; keep <= scale
+shoot_length = 0.12         # birch: faster height growth (oak 0.1)
+resource_per_light = 2.8984
+apical_control = 0.5573
+apical_control_old = 0.50   # birch: the leader keeps its lead to old age (oak 0.42 over 200 y)
+apical_dominance = 1.4      # birch: no lateral breaks within 1.4 m of its axis tip: one leader to the top
+seedling_years = 50         # how long the dominance lasts (fades as exp(-year / 50))
+shed_threshold = 0.25
+shed_threshold_old = 0.35   # birch: a light-demanding pioneer (oak 0.32)
+max_height = 45.0           # m; hydraulic limit by height
+max_path = 66.5799          # m; hydraulic limit by path length from the root
+respiration = 0.0176        # maintenance upkeep per metre of sapwood path
+wood_set = 0.1951           # growth-time droop
+reaction_wood = 0.3592      # per metre: limbs pull back toward the way they grew
+bud_life = 10               # birch: buds must outlive the dominance zone below
+lateral_buds = 1            # acrotony: one lateral bud per season's shoot, at its end
+branching_angle = 45.0       # calib19 rank 3 had 37.7; 45 fills and rounds the 80-year crown
+phyllotaxis = 137.5
+light_weight = 0.1          # calib19 rank 3: a light steer, which with tropism removes the rods
+tropism = 0.25              # birch: ascending branches, a narrow crown (oak 0.05)
+
+[architecture]
+max_order = 4
+min_radius_for_mesh = 0.04
+
+[radii]
+pipe_exponent = 2.4         # birch: thicker wood for its tips, so long limbs do not sag to the ground         # fitted with tip_radius to open-grown DBH at 20, 80 and 200 y
+tip_radius = 0.0045         # m; a 9 mm current-year shoot
+trunk_flare = { amount = 0.4, height = 0.08 }
+junction_swell = 1.15
+
+[refinement]
+smoothing = 0.6
+gravity_droop = 0.0         # droop happens during growth (buds.wood_set)
+phototropism = 0.2
+noise = { amplitude = 0.08, frequency = 2.0 }
+
+[geometry]
+mesh_orders = [0, 1, 2, 3, 4]
+radial_segments = { min = 6, max = 24 }
+cluster_twigs = 0
+
+[materials]
+order_ranges = [[0,1,"bark_mature"], [2,4,"bark_young"]]
+
+[age_response]
+height = [[0,0.1],[0.3,0.7],[1,1.0]]
+trunk_radius = [[0,1.0],[1,1.0]]   # flat: annual rings already thicken the trunk with age

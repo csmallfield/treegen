@@ -1396,3 +1396,73 @@ cost of both is the old trunk: DBH at 200 years falls from 1.34 to 1.0-1.1 m (ta
 the sapling (section 30). Both options are off by default. Adopted for the oak
 (2026-11-29): `ground = "opaque"` and `shed_threshold_old = 0.32` in
 species/quercus_buds.toml.
+
+## 32. Still open on the oak, set aside for the other species (2026-11-29)
+
+The oak in species/quercus_buds.toml is the adopted one (sections 27-31). Measured on 11
+seeds, these are the gaps left when work moved on to the other species:
+
+| | now | target | where it stands |
+|---|---|---|---|
+| DBH at 200 years | 1.09 m | 1.6 m | fell from 1.34 m when the shedding ramp was adopted (section 31): fewer tips feed fewer rings |
+| crown openness at 200 years | 0.42 | 0.70 (the winter photo, section 22) | rose from 0.34 with the ramp; the ramp to 0.35 reaches 0.51 but is sparse and uneven |
+| crown width at 200 years | 36.8 m (30-44) | about 32 m | from 41.9 m with the ramp |
+| first fork | 0.3 m on seeds 1, 7, 17, 23 | 2-5 m | set in the sapling: the year-1 lateral carries half the tips (sections 29-30); juvenile apical control and dominance (off by default) do not fix it. Needs the low limbs shed; parked by the user |
+
+Height is within its range at every age (8.1, 20.4 and 22.8 m). DBH is a little under at
+20 and 80 years (0.13 and 0.61 m against 0.16 and 0.64 m).
+
+## 33. Silver birch: a first pass (2026-11-29)
+
+**Targets** (scripts/bud_eval.py; approximate, from managed-stand growth studies and
+species accounts, since no open-grown table was found): height 10-14, 17-24 and 20-27 m
+at 20, 50 and 90 years (fast early, slowing after 30-40 years, 30 m exceptional); DBH
+0.20, 0.40 and 0.55 m (about 0.5 m in 60 years given 10 m of crown room); a narrow
+crown, one leader, drooping outer twigs; lives about 100 years. There is no reference
+photo yet, so the shape is judged against the species description.
+
+**Changing everything at once fails.** A first file with nine birch traits (stronger
+apical control, stricter shedding, more droop, three buds per shoot, narrower angle,
+longer shoots, finer twigs, lower height and path limits, short bud life) shed its whole
+crown between 24 and 32 years. The work then started from the oak's settings with only
+the lifespan changed (max_age 100), and added traits one at a time. Each is stable
+alone; on seeds 42, 3 and 17:
+
+| from the oak's settings | h20 | h50 | h90 | w50 | w90 | what it does |
+|---|---|---|---|---|---|---|
+| none | 7.6 | 12.7 | 17.3 | 9.5 | 14.0 | an oak's shape, short |
+| shedding 0.30 to 0.35 | 6.2 | 11.6 | 16.3 | 6.0 | 9.4 | narrow, clear trunk, small |
+| shoots 0.14 m | 11.7 | 18.8 | 19.6 | 20.4 | 36.2 | vigour goes into width and DBH (0.95 m at 50) |
+| apical control 0.62 to 0.52 | 10.0 | 21.3 | 14.2 | 26.2 | 41.5 | side limbs run long too; trees lean and fall |
+
+**What works.** Lambda acts at every fork, so a high value makes side limbs run as long
+as the leader. Apical dominance (section 30) instead keeps one leader: no lateral breaks
+within 1.4 m of its own axis tip, held over the tree's life (`seedling_years` 50), with
+`bud_life` 10 so buds outlive the zone (with 5, or with 2 m, the tree is a bare pole).
+Three more changes were needed:
+- **Apical control falling only to 0.50.** The oak's fall to 0.42 is squeezed into
+  100 years; below 0.5 by 50 years, the leader stalls at 17 m and dies back.
+- **Tropism 0.25.** This narrows the crown.
+- **Pipe exponent 2.4.** With 2.8 the young trunk is 0.06 m and long limbs sag into
+  arches on the ground by 90 years.
+
+Holding side branches at an angle (`lateral_angle` 35-55) makes the crown 16-23 m wide
+at 50 years: lit side limbs grow as vigorously as the leader.
+
+**The first pass** (species/betula_buds.toml), 8 seeds:
+
+| | height | DBH | width | openness |
+|---|---|---|---|---|
+| 20 y | 9.8 (target 10-14) | 0.09 (0.20) | 2.7 | 0.75 |
+| 50 y | 20.2 (17-24), range 18.0-22.6 | 0.40 (0.40) | 6.7 | 0.53 |
+| 90 y | 25.5 (20-27), range 24.0-26.9 | 0.77 (0.55) | 10.4 | 0.47 |
+
+By eye (`out/birch/p1.png`):
+- **Consistent across seeds:** a narrow, upright crown.
+- **At 20 years:** a slender young birch with one leader.
+- **By 50 years:** the leader breaks into several upright co-stems, and by 90 the
+  crown is a vase or broom. Real birch has ascending branches on a leader.
+- **Twigs:** none droop.
+- **Trunk:** too thin young and too thick old, since a tree held to one leader has
+  few tips at 20 years.
+Not adopted for anything; the file is a starting point.

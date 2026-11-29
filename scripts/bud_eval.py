@@ -1,6 +1,7 @@
-"""Grow the bud-model oak at 20, 80 and 200 years and print it against oak targets.
+"""Grow a bud-model tree at three ages and print it against its species' targets.
 
     python scripts/bud_eval.py                                     # species/quercus_buds.toml
+    python scripts/bud_eval.py --species species/betula_buds.toml  # ages default to the targets'
     python scripts/bud_eval.py --set buds.shed_threshold=0.2       # try a value without editing the TOML
     python scripts/bud_eval.py --scene dense_forest --png out/buds/forest
     python scripts/bud_eval.py --calib out/buds/calib.json --rank 0   # a result of bud_calibrate.py
@@ -12,6 +13,11 @@ Targets are for an open-grown Quercus robur:
   fork    first major fork 2-5 m in the open (the winter reference photo)
   gap     wood between forks on limbs at least 5 cm thick, judged by thickness (the smaller
           side at least a quarter of the parent): 2 m or more (the approved colonization oak: 2.1 m)
+Targets for an open-grown Betula pendula (approximate; managed-stand growth studies and
+species accounts, docs/BUD_BACKEND_DESIGN.md section 33):
+  height  fast early, slowing after 30-40 years; typically 15-25 m, 30 m exceptional
+  DBH     about 0.5 m in 60 years given about 10 m of crown room
+  form    narrow conical crown with one leader, drooping outer twigs; lives about 100 years
 Each age runs in its own process.
 """
 from __future__ import annotations
@@ -25,10 +31,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-TARGETS = {          # age: (DBH m, height range m)
-    20.0: (0.16, (6, 10)),
-    80.0: (0.64, (18, 26)),
-    200.0: (1.6, (22, 32)),
+TARGETS = {          # species meta.name: {age: (DBH m, height range m)}
+    "quercus_robur_buds": {20.0: (0.16, (6, 10)), 80.0: (0.64, (18, 26)), 200.0: (1.6, (22, 32))},
+    "betula_pendula_buds": {20.0: (0.20, (10, 14)), 50.0: (0.40, (17, 24)), 90.0: (0.55, (20, 27))},
 }
 
 
@@ -76,7 +81,7 @@ def main(argv=None):
     ap.add_argument("--species", default=str(ROOT / "species" / "quercus_buds.toml"))
     ap.add_argument("--set", action="append", default=[], metavar="GROUP.NAME=VALUE")
     ap.add_argument("--scene", default="open_field")
-    ap.add_argument("--ages", default="20,80,200")
+    ap.add_argument("--ages", help="comma-separated ages (default: the species' target ages)")
     ap.add_argument("--png", help="write a side-view silhouette per age with this path prefix")
     ap.add_argument("--calib", help="take parameters from a bud_calibrate.py result file")
     ap.add_argument("--rank", type=int, default=0, help="which result in --calib (0 = best)")
@@ -86,7 +91,10 @@ def main(argv=None):
     if args.calib:
         overrides += list(json.loads(Path(args.calib).read_text())[args.rank]["params"].items())
     overrides += [(k.strip(), _value(v)) for k, v in (s.split("=", 1) for s in args.set)]
-    ages = [float(a) for a in args.ages.split(",")]
+    sys.path.insert(0, str(ROOT))
+    from treegen.schema import load_species
+    targets = TARGETS.get(load_species(args.species)["meta"]["name"], {})
+    ages = [float(a) for a in args.ages.split(",")] if args.ages else sorted(targets) or [20.0, 80.0, 200.0]
     if args.png:
         Path(args.png).parent.mkdir(parents=True, exist_ok=True)
 
@@ -101,7 +109,7 @@ def main(argv=None):
         if m is None:
             print(f"{age:5g}  {err}  ({dt:.0f} s)")
             continue
-        dbh_t, (h_lo, h_hi) = TARGETS.get(age, (float("nan"), (0, 0)))
+        dbh_t, (h_lo, h_hi) = targets.get(age, (float("nan"), (0, 0)))
         print(f"{age:5g} {m['dbh']:5.2f} ({dbh_t:4.2f}) {m['height']:5.1f} ({h_lo:g}-{h_hi:g}) {m['crown_width']:6.1f} "
               f"{m['first_fork']:9.1f} {m['limb_angle']:6.0f} {m['limb_bend']:5.0f} {m['crown_openness']:5.2f} {m['fork_gap_inner']:5.2f}/{m['fork_gap_outer']:4.2f} {m['branches']:8d} {m['whips']:5d} "
               f"{m['live']:8d}/{m['total']:<9d} {dt:6.1f}s")
