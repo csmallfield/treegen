@@ -1510,3 +1510,33 @@ only by (1 - lambda) / lambda, about 0.8 wherever it sits. Only the top limbs st
 and they stand out as richer. Neither light nor vigour picks out the low limbs. What does
 in a real birch is shade from neighbours; the photo's tree, with its tall clear trunk
 and narrow crown, looks stand-grown. The option was removed.
+
+**At a forest edge** (scenes/forest_edge.toml: a same-age stand on the -X side, open
+to +X), seeds 42, 3 and 17 (`out/birch/edge_summary.png`):
+- **With the first pass's shedding (0.25 to 0.35):** the trunk is single and clear at
+  50 years. But the stand blocks half the sky, every bud gets about half the light, and
+  the tree is starved: 496 live nodes at 50 years against 38,000 in the open field. It
+  dies back to a pole by about 70.
+- **Shedding at 0.12-0.21:** the crown survives, but it is a thin pole with a few
+  skinny limbs.
+- **Side branches held at 40-60 degrees (`lateral_angle`):** the limbs on the open side
+  get full light and run long. With shedding 0.15 and limbs at 40, the 50-year tree is
+  the nearest to the photo so far: one leader and ascending limbs, lopsided toward the
+  open side (h 22.5 m, DBH 0.52 m, w 13.6 m). By 90 years it is 28 m wide with a heavy
+  base. Shedding ramped to 0.22-0.30 with age does not narrow it (w90 28-30 m). With
+  `max_path` 40 the tree collapses.
+- **A stand that reaches the lower trunk only** (capsules to 4 or 6 m, same-age): much
+  like the open field. The extra trunks remain.
+- **A fixed ground layer** (2-3 m deep, density 0.5-1): the seedling never gets through
+  it and stalls.
+
+**A separate apical control for side branches**, with the stem's higher (0.62-0.70)
+and the branches' lower (0.45-0.50), was also tried and removed. The leader is lost
+and the crowns become domes.
+
+**Where this leaves the birch.** The broom comes from the upward pull: `tropism` 0.25
+with the set point vertical turns the earliest side branches into co-stems beside the
+leader. Holding the side branches at an angle removes the co-stems, but lit limbs then
+grow as vigorously as the leader and the crown runs wide. Shade from a stand only helps
+at the edge, and only to about 50 years. The model still lacks something that keeps a
+strong leader over modest lateral limbs in full light.
