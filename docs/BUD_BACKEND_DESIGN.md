@@ -1466,3 +1466,27 @@ By eye (`out/birch/p1.png`):
 - **Trunk:** too thin young and too thick old, since a tree held to one leader has
   few tips at 20 years.
 Not adopted for anything; the file is a starting point.
+
+**The reference photo** (2026-11-29; the user's winter photo of a birch, kept out of the
+repo in `reference_local/`, which `.git/info/exclude` ignores). One trunk runs straight
+to the top and never splits; the side limbs are all much thinner than it. The crown is
+0.46 of the visible height wide, widest at about 0.6. The lowest main limb is at least
+0.28 of the way up (the photo is cut off at the base). The trunk is nearly a column: as
+thick at a quarter of the height as at the base, and about 0.75 of it at half height.
+
+**Low limbs cause both misses.** Main-stem diameter against DBH, seeds 42, 3 and 17:
+
+| | at 25% of H | at 50% | at 75% |
+|---|---|---|---|
+| photo | about 1.0 | about 0.75 | about 0.45 |
+| first pass, open field, 50 y | 0.47-0.66 | 0.37 | 0.15-0.17 |
+| first pass, open field, 90 y | 0.44-0.57 | 0.26-0.35 | 0.11-0.17 |
+| first pass, forest edge, 50 y | 0.89-0.93 | 0.70-0.78 | 0.33-0.35 |
+
+In the open field the low limbs stay lit from the side, are never shed, and turn up
+into co-stems (the broom). Each also carries its tips into the lower trunk, so the base
+grows thick and the trunk tapers fast. Grown at a forest edge or among neighbours, the
+same file sheds them: a single, clear, nearly cylindrical trunk at 50 years, like the
+photo (DBH 0.22-0.24 m). By 90 years, though, the shaded crown starves to a pole. A
+stricter shedding threshold in the open does not work; the tree shrinks or sheds its
+whole crown.
