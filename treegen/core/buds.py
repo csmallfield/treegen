@@ -549,7 +549,10 @@ def _assemble(nodes, archive):
     return cat
 
 
-def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None) -> GrowthResult:
+def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, inspect=None) -> GrowthResult:
+    """Grow a tree season by season. inspect, if given, is called once a season after the
+    resource is shared out, with a dict of that season's working state (for diagnostics:
+    scripts/bud_trace.py); it must not change anything."""
     B = params["buds"]
     alpha = B["resource_per_light"]
     lam_young, lam_old = B["apical_control"], B["apical_control_old"]
@@ -702,6 +705,10 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None) 
             p = par[lvl]
             v[lvl] = v[p] * w_node[lvl] * Q[lvl] / denom[p]
         vb = v[bnode] * w_bud * qb / denom[bnode]
+        if inspect is not None:
+            inspect({"year": year, "N": N, "nodes": nodes, "levels": levels, "light": Q, "resource": v,
+                     "bud_node": bnode, "bud_resource": vb, "terminal": buds.terminal[:M], "lam": lam,
+                     "shed_threshold": shed_thr, "upkeep": upkeep})
 
         # ---- 4. bud fate: floor(v) internodes; prolepsis keeps this season's buds waiting -------
         count = np.minimum(np.floor(vb).astype(np.int64), MAX_SHOOT)

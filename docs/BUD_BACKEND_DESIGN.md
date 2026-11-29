@@ -1672,3 +1672,56 @@ mechanism.
 The risk is the same as in section 12: this is a model change with an uncertain
 outcome. But it is the established explanation for exactly the failures we keep
 seeing, and it would remove knobs rather than add them.
+
+## 35. The tools, and the settings flagged as bandaids (2026-11-29)
+
+Built from section 34's list. Nothing about how trees grow changed.
+
+### New tools
+
+| Tool | What it does |
+|---|---|
+| `treegen/metrics.py` | New shape measures in `tree_metrics`: `leader_reach` (height of the first codominant fork over tree height; 1 = one leader to the top), `taper_25/50/75` (stem diameter at those shares of the height over DBH), `lowest_limb` (m), and `crown_profile_left/right` (side-view extent per tenth of the height, in tree heights). `profile_error` compares two profiles, optionally by side and either way round. The stem is followed into the thickest live child, so a lateral that took over from a lost leader counts as stem. |
+| `scripts/photo_profile.py` | Measures a reference photo the same way: crown profile, crown width, where wood first leaves the trunk. `--ignore` boxes leave out background. The oak photo's profile is in `reference/quercus_robur_winter_profile.json`: crown 0.74 of the height wide, wood leaves the trunk at 0.18 of the height (about 4 m). The birch's is in `reference_local/` (not in the repository): 0.34 wide by band, base cut off. |
+| `scripts/bud_sweep.py` | Species and variants x seeds x ages, in parallel. Writes `runs.jsonl` and side views; reports mean +- half-range across seeds of height, DBH, width, leader reach, taper, lowest limb, openness, and the profile error against the species' photo. `--report` reprints. |
+| `scripts/bud_sheet.py` | Contact sheet of a sweep, with the reference photo down the left. |
+| `scripts/bud_trace.py` | `seasons` (live nodes, buds, height, light, resource, upkeep share, lambda and shed threshold by season), `limbs` (each stem limb's light and resource per internode against the tree's at one season), `stress` (bending stress, low limbs). |
+| `grow_buds(..., inspect=)` | A read-only hook called each season with the working state, used by `bud_trace.py`. A test checks it changes nothing. |
+| `treegen/study.py` | Shared by the scripts: overrides cast to the right type, scenes by name, per-species target ages and photos (moved from `bud_eval.py`). |
+
+`bud_eval.py` prints leader reach and taper too. The new measures already separate
+what the eye saw. At 50 years on seeds 42 and 3:
+- **The first-pass birch (the broom):** leader reach 0.11, taper 0.47 / 0.35,
+  profile error 0.04 (narrow like the photo).
+- **With branches held at 40 degrees:** leader reach 0.29, profile error 0.39 (far too
+  wide).
+
+So neither is right, for different reasons, and the numbers now say so.
+
+### Settings flagged
+
+Of the 32 bud settings, these look like bandaids: dead code, stand-ins for the
+missing axis categories, or compensations for something done the wrong way. None is
+removed yet. Removing one that a species uses changes that species, so each needs a
+check with the tools above.
+
+| Setting | Used by | Why it is flagged | Proposal |
+|---|---|---|---|
+| `apical_control_seedling` | none | rejected in section 30; off by default | remove now |
+| `shed_max_diameter` | none | branch autonomy by diameter; collapsed young trees (section 14); off | remove now |
+| `light_model = "field"` and `leaf_area` | tests only | the occlusion-field light was replaced by shadow propagation (section 15). `leaf_area` acts only in it. Neighbours use the field internally either way | remove the option and `leaf_area`; keep the field for neighbours |
+| `droop_load = "total"` (the default) | oak, birch | section 21: re-bending the whole load every season is wrong, since each ring locks the bend in (Fournier et al. 1991). The adopted oak still uses it, with `wood_set` 0.195 and reaction wood calibrated around it | move both species to `"added"`, recalibrate `wood_set` (physical: 1 = elastic, 2-3 with creep), then remove `"total"` |
+| `apical_dominance`, `seedling_years` | birch | named and built as a juvenile effect, but the birch holds it for 50 years to fake a leader that rules its branches | replace with axis categories (section 34) |
+| `lateral_angle` | none adopted | the one difference between a branch and the stem today; a stand-in for plagiotropic branches | becomes the branch category's set point |
+| `shed_threshold_old` | oak, birch | ramps shedding up with age to trim old crowns that lit limbs make too wide (failure 2 of section 34). The paper has no such ramp | re-check after axis categories; likely removable |
+| `max_path` | oak, birch | a second path-length cost beside `respiration` (both charge for distance from the root). Lowered, it collapses trees (sections 19, 33) | try removing with `respiration` recalibrated; keep only if the two do different work |
+| `refinement.phototropism` 0.2 | oak, birch | a colonization-era pass that bends the grown skeleton toward light afterwards. In the bud model, light already steers growth (`light_weight`) and reaction wood holds limbs, so this counts light twice | set 0 for bud species and re-check |
+
+Kept as sound: the paper's own settings (`shoot_length`, `resource_per_light`,
+`apical_control`, `shed_threshold`, `branching_angle`, `phyllotaxis`,
+`light_weight`, `tropism`, the `shadow_*` settings), plus established additions.
+These are `apical_control_old` (the paper's own route to old form), `max_height` and
+`respiration` (hydraulics, carbon balance), `wood_set` and `reaction_wood`, `bud_life`,
+`lateral_buds` (acrotony), the overcast sky, the opaque ground, and `shadow_scale`
+(makes the grid a resolution only). `refinement.noise` and `smoothing` are cosmetic
+and act after the measures' scale.

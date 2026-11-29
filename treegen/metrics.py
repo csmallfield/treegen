@@ -51,6 +51,8 @@ def tree_metrics(sk) -> dict:
     lp = pts[live]
     rad = np.hypot(lp[:, 0], lp[:, 2])
     crown = lp[lp[:, 1] >= base] if (lp[:, 1] >= base).any() else lp
+    shape = stem_shape(sk)
+    left, right = crown_profile(sk)
     return {
         "height": float(sk.height),
         "dbh": float(sk.dbh),
@@ -69,7 +71,123 @@ def tree_metrics(sk) -> dict:
         "limb_angle": lean,
         "limb_bend": bend,
         "crown_openness": crown_openness(sk, first_fork),
+        **shape,
+        "crown_profile_left": left,
+        "crown_profile_right": right,
     }
+
+
+# --- stem and crown shape: what the eye reads first, and what a reference photo shows ------
+
+CODOMINANT = 0.7      # a fork whose second branch is this thick against the first splits the stem
+LIMB_RATIO = 0.15     # a lateral this thick against the stem where it leaves is a limb
+BANDS = 10            # crown profile: height bands
+
+
+def _point_parents(sk):
+    """Parent of every skeleton point, and the points that are real (not a lateral's alias)."""
+    P = len(sk.points)
+    par = np.full(P, -1)
+    alias = np.zeros(P, bool)                    # first point of a lateral = its attach point
+    for c in range(sk.curve_count):
+        a, b = sk.offsets[c], sk.offsets[c + 1]
+        par[a + 1:b] = np.arange(a, b - 1)
+        if c > 0:
+            alias[a] = True
+            if b - a > 1:
+                par[a + 1] = sk.parent_point[c]
+    return par, np.flatnonzero((par >= 0) & ~alias)
+
+
+def stem_path(sk, codominant: float = CODOMINANT):
+    """The stem as the eye follows it: from the base, always into the thickest live child.
+
+    Returns the path's point indices and the position in it of the first codominant fork
+    (the second-thickest child at least `codominant` of the thickest), or None. This is
+    the stem whatever the extraction called the main axis, so a lateral that took over
+    from a lost leader is followed, and a broom shows as an early codominant fork.
+    """
+    par, real = _point_parents(sk)
+    live = ~sk.dead
+    kids: dict = {}
+    for i in real:
+        if live[i]:
+            kids.setdefault(int(par[i]), []).append(int(i))
+    r = sk.radius
+    k = int(sk.offsets[0])
+    path, fork = [k], None
+    while k in kids:
+        ks = sorted(kids[k], key=lambda c: -r[c])
+        if fork is None and len(ks) > 1 and r[ks[1]] >= codominant * r[ks[0]]:
+            fork = len(path) - 1
+        k = ks[0]
+        path.append(k)
+    return np.array(path), fork, kids
+
+
+def stem_shape(sk) -> dict:
+    """Leader reach, taper and the lowest limb, from the stem path.
+
+    leader_reach   height of the first codominant fork over tree height: 1 for one leader to
+                   the top (excurrent, a birch), 0.1-0.3 for a trunk that splits (an oak)
+    taper_25/50/75 stem diameter at 25, 50 and 75% of tree height over DBH (0 where the
+                   stem does not reach): about 1.0 / 0.75 / 0.45 for a column-like birch
+    lowest_limb    height (m) of the lowest live lateral at least LIMB_RATIO of the stem's
+                   radius where it leaves: the clear trunk as the eye reads it
+    """
+    H = float(sk.height)
+    path, fork, kids = stem_path(sk)
+    y = sk.points[path, 1]
+    out = {"leader_reach": float(y[fork] / H) if fork is not None and H > 0 else 1.0}
+    d = max(float(sk.dbh), 1e-9)
+    for f in (25, 50, 75):
+        i = np.flatnonzero(y >= f / 100 * H)
+        out[f"taper_{f}"] = float(2 * sk.radius[path[i[0]]] / d) if len(i) else 0.0
+    on = set(path.tolist())
+    low = H
+    for k in path:
+        if any(c not in on and sk.radius[c] >= LIMB_RATIO * sk.radius[k] for c in kids.get(int(k), [])):
+            low = float(sk.points[k, 1])
+            break
+    out["lowest_limb"] = low
+    return out
+
+
+def crown_profile(sk, bands: int = BANDS):
+    """Side-view (X) extent of the live wood left and right of the stem base, per height band.
+
+    Both lists run from the ground up, in units of tree height, so a tree and a photo of
+    one compare at any size. The view is the preview's side view (X/Y), where a forest
+    edge's stand is on the left (-X).
+    """
+    H = float(sk.height)
+    live = ~sk.dead
+    P = sk.points[live]
+    x0 = float(sk.points[sk.offsets[0], 0])
+    left, right = [0.0] * bands, [0.0] * bands
+    if H <= 0 or not len(P):
+        return left, right
+    band = np.clip((P[:, 1] / H * bands).astype(int), 0, bands - 1)
+    for i in range(bands):
+        xs = P[band == i, 0] - x0
+        if len(xs):
+            left[i] = round(float(max(-xs.min(), 0.0) / H), 4)
+            right[i] = round(float(max(xs.max(), 0.0) / H), 4)
+    return left, right
+
+
+def profile_error(a_left, a_right, b_left, b_right, sided: bool = False) -> float:
+    """Mean difference between two crown profiles, in units of tree height.
+
+    By width per band, or with sided=True by each side, taking the better of the two
+    mirror images (which side a photo's tree leans to is arbitrary).
+    """
+    al, ar, bl, br = (np.asarray(v, float) for v in (a_left, a_right, b_left, b_right))
+    if not sided:
+        return float(np.mean(np.abs((al + ar) - (bl + br))))
+    same = np.mean(np.abs(al - bl) + np.abs(ar - br)) / 2
+    mirror = np.mean(np.abs(al - br) + np.abs(ar - bl)) / 2
+    return float(min(same, mirror))
 
 
 # The winter reference photo (reference/quercus_robur_winter.jpg) shows the tree 440 px
