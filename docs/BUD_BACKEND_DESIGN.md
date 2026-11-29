@@ -1540,3 +1540,135 @@ leader. Holding the side branches at an angle removes the co-stems, but lit limb
 grow as vigorously as the leader and the crown runs wide. Shade from a stand only helps
 at the edge, and only to about 50 years. The model still lacks something that keeps a
 strong leader over modest lateral limbs in full light.
+
+## 34. Assessment: are the tools sufficient? (2026-11-29)
+
+Asked after the birch (section 33): is the bud model complete enough to reach the
+reference trees by tuning, or are we tuning something incomplete?
+
+**Short answer: incomplete, in one structural way, and the evaluation tools are too
+weak to show it quickly.** Tuning has reached what the model can express: height,
+DBH and crown width can all be put on target. What the eye judges, the model has no
+means to make, and the metrics do not measure it: one leader, limbs that stay limbs,
+a clear trunk, a stem like a column.
+
+### What the model does well
+
+- **Size targets:** height and its slowing with age (hydraulic limit), DBH from
+  annual rings and crown width all reach their targets: oak at 20, 80 and 200 years,
+  birch at 50 and 90.
+- **Mechanisms, not rules:** straight limbs, no whips, bare inner limbs with tufted
+  ends, droop and reaction wood, and no wood below ground each come from a
+  mechanism.
+- **Seed consistency:** once settings are stable, results are consistent across
+  seeds (sections 28, 31, 33).
+
+### The same three failures, in both species
+
+| Failure | Oak | Birch |
+|---|---|---|
+| A side branch becomes a second trunk | the year-1 lateral carries half the tips; first fork 0.3 m on 4 of 11 seeds (29-30) | the earliest laterals grow up beside the leader: a broom by 50 years (33) |
+| Lit limbs grow as hard as the leader | the 200-year crown is 37-42 m wide (31) | branches held at an angle give 16-36 m crowns (33) |
+| Low limbs are never shed in the open | the low fork stays; DBH and taper follow from it | no clear trunk; the stem tapers to half by a quarter of its height (33) |
+
+Each was attacked with the levers the model has. Each lever either did nothing or
+moved the failure somewhere else:
+- **Apical control** (lambda) is one number applied at every fork. Raising it makes
+  the leader win at each stem fork, but it also makes each limb's own tip win inside
+  the limb, so limbs run long. Lowering it gives up the leader. The paper notes how
+  sensitive the forms are near 0.5. Variants tried: young/old, seedling, and per
+  branch (removed).
+- **Shedding** judges light per internode. In the open, the low limbs are as well
+  lit per internode as the rest of the crown (1.0 times the tree's, section 33), so
+  no threshold picks them out. Judging by vigour fails for the same reason.
+- **Apical dominance** (no lateral breaks near an axis tip) gives a leader. But the
+  low laterals still break later, stay lit, and are never shed.
+- **Tropism and the set point:** pulling side branches up turns them into trunks.
+  Holding them at an angle lets them grow as hard as the leader.
+
+### What is missing: branches are not a different kind of axis
+
+In the model every bud is a potential trunk. A lateral bud, once broken, follows the
+same rules as the leader: same apical control, same shoot type, same response to
+light. The only difference is a gravitropic set point. In real trees, axes come in
+categories with different behaviour. Botanists model this as an axis's
+*physiological age* (Barthelemy and Caraglio 2007; the AMAP and GreenLab models of
+de Reffye and colleagues), and it is the basis of Halle and Oldeman's architectural
+models:
+- **Trunk:** grows long shoots upward and keeps its lead.
+- **Main branches:** grow toward the side with less vigour, and carry mostly short
+  shoots.
+- **Twigs and short shoots:** add leaves with almost no length. Birch is the
+  textbook case: most of its leaves sit on spur shoots, which is why its limbs stay
+  modest while carrying a full crown.
+- **Reiteration:** a branch can take over as trunk when the leader is lost. Oaks do
+  this, and it is part of their spreading old form, so it must stay possible.
+
+Without categories, the model produces all three failures by construction:
+- Any lit lateral can become a trunk.
+- A lit limb's buds grow long shoots, so the limb extends as fast as light allows.
+- Nothing marks a low limb as a subordinate the tree can afford to lose.
+
+A second, smaller gap is **the environment of a clear trunk**. Real clear boles
+come largely from early competition: a cohort of seedlings, shrubs, a stand. The
+scenes' neighbours are fixed shapes that scale with the tree's own height curve.
+They do not grow, compete or fall behind. At a forest edge this starved the birch
+(section 33): a pioneer that should outgrow its neighbours never can.
+
+### The parameter count
+
+The plan was nine species parameters (section 5). The bud model now has 32. Most of
+the additions are established science, not the envelope-style rules the backend was
+meant to replace: hydraulic limits, respiration, droop, reaction wood, bud life,
+acrotony, the ground. But together they are many interacting knobs:
+- Responses are knife-edged: shedding switches on between 0.27 and 0.28.
+- A birch made by changing nine at once shed its whole crown.
+- Four of them are attempts to get the axis behaviour above by other means:
+  `apical_control_seedling`, `apical_dominance`, `seedling_years` and
+  `lateral_angle`.
+
+Section 7 said to stop and reassess if passing needed rules of the kind being
+deleted. It has not quite come to that, but tuning is now compensating for a missing
+mechanism.
+
+### The evaluation tools
+
+| Need | Have | Gap |
+|---|---|---|
+| Measure what the eye judges | height, DBH, width, first fork, openness, fork gap, limb angle and bend | nothing for leader continuity, stem taper, lowest live limb, crown outline by height, or lean. The first birch met its height and width while being a broom |
+| Compare with the reference photo | judged by eye; the birch photo's width and taper measured once by hand | no repeatable photo measurement: crown outline per height band, clear trunk, trunk width profile |
+| Judge across seeds | `bud_eval.py` grows one seed | multi-seed sweeps, tables and contact sheets live in throwaway scratch scripts |
+| Diagnose a failure | ad hoc traces (year by year, stress, per-branch light and vigour), written fresh each time | none in the repository |
+| Search the space | `bud_calibrate.py`: random search on numeric targets | it optimises the metrics we have, so it would find brooms that meet height and width |
+
+### Recommendation
+
+1. **Stop tuning species** until items 2 and 3 are done. More sweeps of the current
+   levers will keep moving the same failures around.
+2. **Tools first.** They are cheap and make the rest faster.
+   - Move the sweep, table, sheet and trace scripts into `scripts/`, with
+     multi-seed runs built in.
+   - Add shape metrics:
+     - leader continuity: how far up the tree the main stem stays the thickest axis
+     - taper: stem diameter at 25, 50 and 75% of height, over DBH
+     - lowest live limb
+     - a crown width profile by height band
+     - lean
+   - Add a photo-measurement step that gives the same profile from a reference
+     silhouette, so a tree can be scored against its photo.
+3. **Then one model change: axis categories by physiological age.**
+   - Each category (trunk, branch, twig) gets its own apical control, gravitropic
+     set point and shoot type. Laterals of a category grow as the next category
+     down.
+   - Buds on branch axes that get little resource become short shoots (leaves, no
+     length) instead of waiting dormant.
+   - Reiteration stays: a branch that carries most of the tree's tips becomes trunk.
+   - This would replace the four stand-in parameters above.
+   - Judge it on both species with the new metrics, against the three failures in
+     the table.
+4. **Later, if clear trunks are still needed:** neighbours that grow, a cohort the
+   tree can outgrow or lose to, in place of fixed shapes.
+
+The risk is the same as in section 12: this is a model change with an uncertain
+outcome. But it is the established explanation for exactly the failures we keep
+seeing, and it would remove knobs rather than add them.
