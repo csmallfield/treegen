@@ -2026,3 +2026,38 @@ Still open:
 - **The fine twig haze** of the photo does not show in skeleton renders. The twig
   layer itself is still sparse.
 - **The oak has not been tried with categories.**
+
+## 40. Arching limbs (2026-11-29)
+
+By eye (the user's review of section 39), the main limbs ran straight out of the trunk
+at 35-45 degrees like arrows. The photo's limbs change direction along their length.
+The cause: every internode is pulled toward one fixed set point, so a limb settles
+onto a straight line. Two settings were added, both off by default:
+- **`shoot_wander`:** each season's shoot sets off askew of its axis by a seeded,
+  Rayleigh-distributed angle (degrees). With axis categories the trunk is spared.
+  - At 15-25 degrees on its own, limbs curl and wandering shoots turn into shade. The
+    crown shrinks and the limbs look like corkscrews (`out/sweeps/birch_e1`).
+  - More droop (`wood_set` 0.4) or a weaker upward pull did not give smooth arches.
+- **`axis_angle_rate`:** a branch or twig's set point sinks from its `axis_angle` by
+  this many degrees per season of the axis's age, up to 150. The gravitropic set point
+  changes with development (Digby and Firn 1995). Newer growth aims lower, so a limb
+  rises from the trunk and then arches over and down, as in the weeping birch.
+  - 2-2.5 degrees a season gives the photo's arches.
+  - 3-4 flattens them into umbrella spokes (`out/sweeps/birch_e2`).
+
+Adopted for the birch:
+- limbs start at 40 degrees, sinking 2.5 a season
+- a 4 degree wander
+
+| birch, 5 seeds | h90 (m) | DBH90 (m) | w90 (m) | lead90 | t25 / t50 at 90 y | clear trunk 90 (m) |
+|---|---|---|---|---|---|---|
+| open field | 23.9 | 0.53 | 13.0 | 0.67 | 0.88 / 0.62 | 3.0 |
+| `--scene cohort` | 23.8 | 0.40 | 9.7 | 0.79 | 0.95 / 0.85 | 9.2 |
+
+Sizes are much as in section 39. The change is in how the limbs look.
+
+Still open:
+- **The twig haze:** the photo's crown is full of fine twigs, and the renders show
+  mostly the main limbs.
+- **DBH in the cohort is low** (0.40 m at 90 years).
+- **The oak has not been tried with categories.**

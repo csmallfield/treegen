@@ -631,6 +631,8 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
     twig_years = int(B["axis_twig_years"])
     vig_spread = B["axis_vigour_spread"]
     light_growth = bool(B["axis_light_growth"])
+    wander = math.radians(B["shoot_wander"])
+    angle_rate = math.radians(B["axis_angle_rate"])
     branch_break = B["axis_branch_break"]
     shed_thr, max_age = B["shed_threshold"], params["meta"]["max_age"]
     shed_young = shed_thr
@@ -854,6 +856,15 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
         length = shoot * grow[go] / count_g       # a shoot is at most cap internodes long
         cur = bnode[go].copy()
         cur_dir = buds.dir[:M][go].copy()
+        if wander > 0:                            # each season's shoot sets off a little askew (seeded)
+            key = nodes.uid[cur] * 7919 + year
+            ang = wander * np.sqrt(-2.0 * np.log(np.clip(hash01(key, seed, 43), 1e-9, 1.0)))   # Rayleigh
+            phi_w = 2 * math.pi * hash01(key, seed, 47)
+            e1, e2 = _basis(cur_dir)
+            side = np.cos(phi_w)[:, None] * e1 + np.sin(phi_w)[:, None] * e2
+            turned = normalize(np.cos(ang)[:, None] * cur_dir + np.sin(ang)[:, None] * side)
+            limb = (bcat[go] > 0) if axes else np.ones(len(go), bool)   # the trunk keeps straight
+            cur_dir = np.where(limb[:, None], turned, cur_dir)
         light = vdir[cur]
         lateral_start = ~buds.terminal[:M][go]
         stats["shoots"] += len(go)
@@ -867,7 +878,11 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
             if axes:
                 cat_s = np.where(starts_axis, np.minimum(nodes.cat[p] + 1, 2), nodes.cat[p])
                 on_stem = cat_s == 0
-                set_pt = _set_point_at(cur_dir[act], ang_cat[cat_s], nodes.phi[p])
+                ang_s = ang_cat[cat_s]
+                if angle_rate > 0:                # the set point sinks as the axis ages (Digby and Firn 1995)
+                    age_s = np.where(starts_axis, 0.0, year - nodes.axis_birth[p])
+                    ang_s = np.where(cat_s > 0, np.minimum(ang_s + angle_rate * age_s, math.radians(150.0)), ang_s)
+                set_pt = _set_point_at(cur_dir[act], ang_s, nodes.phi[p])
             else:
                 set_pt = _set_point(cur_dir[act], on_stem, gsa, nodes.phi[p])
             d = normalize(cur_dir[act] + xi * light[act] + eta * set_pt)

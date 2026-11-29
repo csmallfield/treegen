@@ -206,6 +206,14 @@ SCHEMA: list[Param] = [
     P("buds", "light_weight", 0.2, lo=0, hi=3, doc="xi: pull of each new internode toward the best light"),
     P("buds", "tropism", 0.1, lo=-3, hi=3,
       doc="eta: pull of each new internode toward its set point (positive) or away from it (negative)"),
+    P("buds", "axis_angle_rate", 0.0, lo=0, hi=20, unit="deg/year",
+      doc="With axis categories: a branch or twig's set point sinks from its axis_angle by this much "
+          "for each season of the axis's age, up to 150 degrees (the gravitropic set point changes "
+          "with development; Digby and Firn 1995), so limbs rise from the trunk and arch over. 0 = fixed"),
+    P("buds", "shoot_wander", 0.0, lo=0, hi=60, unit="deg",
+      doc="Each season's shoot sets off askew of the way its axis was going, by a seeded angle of "
+          "this typical size (Rayleigh), so limbs bend from year to year instead of running "
+          "straight to their set point. With axis categories the trunk is spared. 0 = off"),
     P("buds", "lateral_angle", 0.0, lo=0, hi=120, unit="deg",
       doc="Gravitropic set point of side shoots, from vertical; the main stem's is always up. "
           "0 = every shoot is pulled straight up"),

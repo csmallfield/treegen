@@ -31,7 +31,9 @@ apical_control_old = 0.50   # birch: the leader keeps its lead to old age (oak 0
 # They replace apical dominance: the trunk holds its lead because branches are weaker sinks
 axis_sink = [1.0, 0.3, 0.15]     # sink strength in the resource sharing
 axis_max_shoot = [5, 3, 2]       # most internodes a season (x shoot_length: 0.6 m for the trunk)
-axis_angle = [0, 55, 110]        # set point from vertical: trunk up, limbs out, twigs hanging
+axis_angle = [0, 40, 110]        # set point from vertical: trunk up, limbs out, twigs hanging
+axis_angle_rate = 2.5            # a limb's set point sinks 2.5 deg a season: limbs rise, then arch over
+shoot_wander = 4.0               # each season's limb shoot sets off a little askew: no straight arrows
 axis_branch_years = 24           # a branch's own tip grows on as a twig after 24 seasons
 axis_twig_years = 10             # a twig's tip stops after 10 and stays a spur
 axis_light_growth = true         # a limb's shoots grow with its tip's light: lit limbs run long

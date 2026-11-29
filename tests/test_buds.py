@@ -333,3 +333,28 @@ def test_trunk_bud_break_spaces_out_the_limbs(bud_oak):
         grow_buds(plain(calib11(bud_oak), **AXES, axis_branch_break=p_break), Scene(), 3, 12, inspect=look)
         return got["n"]
     assert limbs(0.4) < limbs(1.0)                                  # fewer limbs leave the trunk
+
+
+def test_limbs_arch_over_as_their_set_point_sinks(bud_oak):
+    def limb_rise(rate):
+        g = grow_buds(plain(calib11(bud_oak), **AXES, tropism=0.5, axis_angle_rate=rate), Scene(), 3, 15)
+        d = g.pos[1:] - g.pos[g.parent[1:]]
+        d /= np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-12)
+        side = np.hypot(g.pos[1:, 0], g.pos[1:, 2]) > 0.5
+        return d[side, 1].mean()
+    assert limb_rise(6.0) < limb_rise(0.0)                          # older limb growth aims lower
+
+
+def test_shoot_wander_bends_limbs_and_spares_the_trunk(bud_oak):
+    got = {}
+
+    def look(s):
+        N, n = s["N"], s["nodes"]
+        got.update(pos=n.pos[:N].copy(), cat=n.cat[:N].copy())
+    p = plain(calib11(bud_oak), **AXES, shoot_wander=20.0)
+    grow_buds(p, Scene(), 3, 10, inspect=look)
+    trunk = got["cat"] == 0
+    assert np.abs(got["pos"][trunk][:, [0, 2]]).max() < 0.05       # the trunk stays straight
+    a = grow_buds(p, Scene(), 3, 10)
+    b = grow_buds(plain(calib11(bud_oak), **AXES), Scene(), 3, 10)
+    assert not (len(a.pos) == len(b.pos) and np.allclose(a.pos, b.pos))
