@@ -1976,3 +1976,11 @@ Still open, by eye against the photo:
 - **The crown is a column;** the photo's is widest at about a third of its height.
 - **The hanging twigs** are short curtains, not the photo's long pendulous sprays.
 - **The oak has not been tried with categories.**
+
+**Longer-lived branches** (`axis_branch_years` 24-34, with or without longer shadows,
+3 seeds): the crown widens to 12-18 m at 90 years, and the profile error rises to
+0.08-0.19. The clear trunk barely rises (3.0 m). The column shape does not come from
+branch life alone. The next candidates:
+- **Branch extension that depends on light** (the review's demand-driven growth), so
+  lit mid-crown limbs outgrow shaded low ones.
+- **Stochastic bud break** on the trunk, so not every season's lateral becomes a limb.
