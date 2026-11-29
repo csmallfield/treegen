@@ -2061,3 +2061,53 @@ Still open:
   mostly the main limbs.
 - **DBH in the cohort is low** (0.40 m at 90 years).
 - **The oak has not been tried with categories.**
+
+## 41. A fine twig layer and a pill-shaped crown (2026-11-29)
+
+By eye (the user's review of section 40), three problems remained:
+- the crown was triangular, like a pine, where the photo's is pill-shaped
+- limbs drooped but still ran nearly straight
+- the whole layer of fine thin branches beyond the main skeleton was missing
+
+**High-resolution renders** (`size` 16 side and front views of single trees,
+about 1800 px) showed the missing layer was real, not a rendering loss. The skeleton
+keeps all 178 m of live wood, and `max_order` drops nothing. The 90-year tree simply
+had about 2,700 live nodes. More lateral buds per shoot did not help, so
+`axis_lateral_buds` was added (lateral buds per category) and left unset: limb and
+twig shoots are only 2-3 internodes long, so every node already had a bud. The limit
+was light. Every leaf site darkens its light cell by `shadow_a`, so a dense twig layer
+shades itself and is shed. Birch has small leaves and an airy crown, so the birch now
+uses `shadow_a` 0.03 (oak 0.1016). At that value the 90-year tree carries 17-21
+thousand live nodes.
+
+With the extra tips the pipe model made the wood far too thick (DBH 0.8 m). A birch's
+current-year shoot is thin, so `tip_radius` was cut to 3 mm. That brought DBH to 0.55 m.
+
+**For the pill shape,** limbs now grow fast for a short time: 6 internodes a season
+for 8 seasons, then their tips grow on as twigs. Every limb older than about 8 years
+is then about the same length, and only the top tenth of the crown, still young,
+narrows. Before, limbs grew for 24 years, so the oldest, lowest limbs were the longest:
+a triangle.
+
+The other adopted changes:
+- **Twigs set to hang:** set point 160 degrees.
+- **Twigs live longer:** they stop after 15 years.
+- **Gentler shedding:** threshold 0.25.
+- **More wander:** 12 degrees on limb shoots.
+
+The limbs now bend from year to year without curling. The set point that sinks with
+age keeps them arching over.
+
+| birch, 5 seeds | h90 (m) | DBH90 (m) | w90 (m) | lead90 | t25 / t50 at 90 y | clear trunk 90 (m) | live nodes 90 |
+|---|---|---|---|---|---|---|---|
+| section 40, cohort | 23.8 | 0.40 | 9.7 | 0.79 | 0.95 / 0.85 | 9.2 | about 2,700 |
+| now, cohort | 23.7 | 0.55 | 8.3 | 0.82 | 0.96 / 0.83 | 8.2 | about 18,000 |
+| now, open field | 24.1 | 0.71 | 10.5 | 0.82 | 0.90 / 0.71 | 4.7 | about 28,000 |
+| photo / targets | 20-27 | 0.55 | about 8.2 | 1 | about 1.0 / 0.75 | about 0.3 h | |
+
+Still open, by eye:
+- **The twigs stand out like bristles** rather than hanging in long sprays. They are
+  too short and light to droop under their own weight.
+- **The open-field tree's low limbs sweep down to the ground.** That is plausible for
+  an open-grown birch, but it is not the photo.
+- **The oak has not been tried with categories.**

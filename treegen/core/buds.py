@@ -633,6 +633,9 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
     light_growth = bool(B["axis_light_growth"])
     wander = math.radians(B["shoot_wander"])
     angle_rate = math.radians(B["axis_angle_rate"])
+    acro_cat = np.array(B["axis_lateral_buds"] or [int(B["lateral_buds"])] * 3, np.int64)
+    if len(acro_cat) != 3:
+        raise ValueError("buds.axis_lateral_buds needs three values (trunk, branch, twig)")
     branch_break = B["axis_branch_break"]
     shed_thr, max_age = B["shed_threshold"], params["meta"]["max_age"]
     shed_young = shed_thr
@@ -911,7 +914,11 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
             # phyllotaxis runs along an axis; a new axis starts at its own (seeded) azimuth
             nodes.phi[s] = np.where(starts_axis, 2 * math.pi * hash01(uids, seed, 23), nodes.phi[p] + phyllo)
             # one lateral bud per new node, or (acrotony) only on the shoot's last nodes
-            budded = np.ones(len(act), bool) if acro == 0 else (count_g[act] - k <= acro)
+            if axes and B["axis_lateral_buds"]:   # lateral buds per shoot by category
+                a_s = acro_cat[cat_s]
+                budded = (a_s == 0) | (count_g[act] - k <= a_s)
+            else:
+                budded = np.ones(len(act), bool) if acro == 0 else (count_g[act] - k <= acro)
             if axes and branch_break < 1.0:       # a trunk's lateral bud becomes a limb only so often
                 budded &= ~on_stem | (hash01(uids, seed, 41) < branch_break)
             if budded.any():

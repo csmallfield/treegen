@@ -206,6 +206,10 @@ SCHEMA: list[Param] = [
     P("buds", "light_weight", 0.2, lo=0, hi=3, doc="xi: pull of each new internode toward the best light"),
     P("buds", "tropism", 0.1, lo=-3, hi=3,
       doc="eta: pull of each new internode toward its set point (positive) or away from it (negative)"),
+    P("buds", "axis_lateral_buds", [], "list",
+      doc="With axis categories: lateral_buds for trunk, branch and twig shoots (how many of a "
+          "season's last nodes carry a lateral bud; 0 = every node), e.g. [1, 3, 3] for a sparse "
+          "trunk and twiggy limbs. [] = lateral_buds for all"),
     P("buds", "axis_angle_rate", 0.0, lo=0, hi=20, unit="deg/year",
       doc="With axis categories: a branch or twig's set point sinks from its axis_angle by this much "
           "for each season of the axis's age, up to 150 degrees (the gravitropic set point changes "

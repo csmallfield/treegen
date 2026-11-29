@@ -17,7 +17,7 @@ model = "buds"
 light_model = "shadow"      # the paper's shadow propagation
 shadow_sky = "overcast"     # cast from 13 sky directions, CIE standard overcast sky
 ground = "opaque"           # section 31: no light below the ground
-shadow_a = 0.1016
+shadow_a = 0.03            # birch: small leaves, an airy crown: each leaf site shades less (oak 0.1016)
 shadow_b = 1.7614
 shadow_depth = 12
 shadow_scale = 0.3291       # m: the size the shadow is measured in (fades as shadow_b per scale)
@@ -30,16 +30,17 @@ apical_control_old = 0.50   # birch: the leader keeps its lead to old age (oak 0
 # axis categories (section 37): trunk, branch, twig; a lateral starts one category down.
 # They replace apical dominance: the trunk holds its lead because branches are weaker sinks
 axis_sink = [1.0, 0.3, 0.15]     # sink strength in the resource sharing
-axis_max_shoot = [5, 3, 2]       # most internodes a season (x shoot_length: 0.6 m for the trunk)
-axis_angle = [0, 40, 110]        # set point from vertical: trunk up, limbs out, twigs hanging
+axis_max_shoot = [5, 6, 2]       # most internodes a season (x shoot_length: 0.6 m for the trunk)
+axis_angle = [0, 40, 160]        # set point from vertical: trunk up, limbs out, twigs hanging
 axis_angle_rate = 2.5            # a limb's set point sinks 2.5 deg a season: limbs rise, then arch over
-shoot_wander = 4.0               # each season's limb shoot sets off a little askew: no straight arrows
-axis_branch_years = 24           # a branch's own tip grows on as a twig after 24 seasons
-axis_twig_years = 10             # a twig's tip stops after 10 and stays a spur
+shoot_wander = 12.0              # each season's limb shoot sets off askew: limbs bend and wander
+axis_branch_years = 8            # limbs grow fast for 8 seasons, then their tips grow on as twigs:
+                                 # upper and lower limbs end up alike, a pill-shaped crown
+axis_twig_years = 15             # a twig's tip stops after 15 and stays a spur
 axis_light_growth = true         # a limb's shoots grow with its tip's light: lit limbs run long
 axis_branch_break = 0.6          # 60% of trunk nodes get a lateral bud: irregular limb spacing
 shed_measure = "exposure"   # birch: shed by the mean light of a branch's leaves (section 38)
-shed_threshold = 0.4        # birch: flat, no age ramp (section 36)
+shed_threshold = 0.25       # birch: flat, no age ramp (section 36)
 max_height = 28.0           # m; birch: shoots shorten toward it, so height follows
                             # h = 28 (1 - exp(-0.6 t / 28)): 10, 18, 24 m at 20, 50, 90 years
 max_path = 66.5799          # m; hydraulic limit by path length from the root
@@ -59,7 +60,7 @@ min_radius_for_mesh = 0.04
 
 [radii]
 pipe_exponent = 2.8         # birch: fitted to DBH 0.40 m at 50 y and 0.55 m at 90 y with axis categories
-tip_radius = 0.0045         # m; a 9 mm current-year shoot
+tip_radius = 0.003          # m; birch: a 6 mm current-year shoot (oak 9 mm)
 trunk_flare = { amount = 0.4, height = 0.08 }
 junction_swell = 1.15
 
