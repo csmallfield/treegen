@@ -107,6 +107,17 @@ SCHEMA: list[Param] = [
     P("buds", "apical_control_old", 0.5, lo=0, hi=1,
       doc="lambda at max_age; apical_control moves to this value over the tree's life, so a "
           "leader-dominated young tree can become a spreading old one"),
+    P("buds", "apical_control_seedling", 0.0, lo=0, hi=1,
+      doc="Juvenile apical control (the age-decaying lambda of Stava et al. 2014): lambda in the "
+          "first season, relaxing to the apical_control schedule as exp(-year / seedling_years), so "
+          "a seedling keeps one leader while the crown is unchanged. 0 = off"),
+    P("buds", "apical_dominance", 0.0, lo=0, hi=5, unit="m",
+      doc="Juvenile apical dominance (Stava et al. 2014): a lateral bud closer than this to the tip "
+          "of its own axis (in wood length) cannot break, so a seedling's first laterals wait until "
+          "the leader is well above them. Fades as exp(-year / seedling_years). 0 = off"),
+    P("buds", "seedling_years", 3.0, lo=0.5, hi=50, unit="years",
+      doc="Length of the juvenile phase: apical_control_seedling's excess over the schedule and "
+          "apical_dominance fall by e every this-many years"),
     P("buds", "shed_threshold", 0.0, lo=0, hi=1,
       doc="A branch gathering less light than this per internode is shed. 0 = never"),
     P("buds", "shed_max_diameter", 0.0, lo=0, hi=1, unit="m",

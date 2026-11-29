@@ -550,6 +550,8 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None) 
     B = params["buds"]
     alpha = B["resource_per_light"]
     lam_young, lam_old = B["apical_control"], B["apical_control_old"]
+    lam_seed, seed_years = B["apical_control_seedling"], B["seedling_years"]
+    dominance = B["apical_dominance"]
     shed_thr, max_age = B["shed_threshold"], params["meta"]["max_age"]
     shoot, xi, eta = B["shoot_length"], B["light_weight"], B["tropism"]
     angle, phyllo = math.radians(B["branching_angle"]), math.radians(B["phyllotaxis"])
@@ -613,6 +615,8 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None) 
         bnode = buds.node[:M]
         hscale = age_state(params, float(year)).height_mult
         lam = lam_young + (lam_old - lam_young) * min(year / max_age, 1.0)
+        if lam_seed > 0:                          # juvenile apical control, decaying with age
+            lam += (lam_seed - lam) * math.exp(-(year - 1) / seed_years)
         live = nodes.state[:N] == ALIVE
 
         # ---- 1. light: leaves sit on last season's shoots and at the axis ends ----------------
@@ -695,6 +699,17 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None) 
 
         # ---- 4. bud fate: floor(v) internodes; prolepsis keeps this season's buds waiting -------
         count = np.minimum(np.floor(vb).astype(np.int64), MAX_SHOOT)
+        if dominance > 0:                         # juvenile apical dominance: laterals near their axis tip wait
+            reach = dominance * math.exp(-(year - 1) / seed_years)
+            if reach > 0.01:
+                main_, path_ = nodes.main[:N], nodes.path[:N]
+                axis = np.arange(N)
+                for lvl in levels[1:]:
+                    axis[lvl] = np.where(main_[lvl], axis[par[lvl]], lvl)
+                apex = np.zeros(N)
+                np.maximum.at(apex, axis[live], path_[live])
+                near = apex[axis[bnode]] - path_[bnode] < reach
+                count[near & ~buds.terminal[:M]] = 0
         go = np.flatnonzero((count >= 1) & (buds.birth[:M] < year))
         if len(go) == 0:                          # nothing breaks this year; the season still ends
             end_season(year, carried)

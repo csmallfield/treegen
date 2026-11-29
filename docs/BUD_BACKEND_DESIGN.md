@@ -1296,3 +1296,41 @@ Adopted (2026-11-29): `lateral_buds` 1 in `species/quercus_buds.toml`. The test 
 16-year tree contains the 10-year one compared node counts; with acrotony seed 3 sheds
 enough between 10 and 16 that the older tree has fewer output nodes, so it now checks
 that the old tree grew wood after year 10 (the containment check is unchanged).
+
+## 30. The seedling split: juvenile apical control and dominance (2026-11-29)
+
+**The split.** With acrotony the young oak is a perfect binary tree for its first five
+years: every shoot makes one terminal and one lateral bud, both break the next spring,
+and the year-1 lateral at 0.29 m carries half the tips at ages 2-5. On seeds 1 and 7 it
+keeps 24-45% of the tips to 40 years; on seed 42 the leader pulls ahead and it is shed by
+20. Both tries below are in the code, off by default, and the adopted oak is unchanged.
+
+**Juvenile apical control** (`apical_control_seedling`, `seedling_years`; the age-decaying
+lambda of Stava et al. 2014). lambda starts at the seedling value and relaxes to the
+schedule as exp(-year / seedling_years). Even at 0.9 the year-2 lateral still gets at
+least one internode, so it breaks, stays lit beside the small leader, and grows back once
+lambda falls. On the 7 low-fork seeds (1, 2, 7, 13, 17, 23, 31), at 20 and 80 years:
+
+| seedling lambda, years | 0.7/10 | 0.75/15 | 0.8/10 | 0.85/7 | 0.9/10 | 0.9/20 | 0.95/5 |
+|---|---|---|---|---|---|---|---|
+| seeds with first fork >= 0.8 m at 80 y | 1 | 0 | 2 | 2 | 4 | 5 | 2 |
+| mean crown width at 80 y (m), adopted 19.5 | 23.4 | 28.5 | 20.9 | 23.5 | 30.7 | 31.7 | 21.0 |
+
+Only 0.9 over 20 years lifts the fork on every seed at 20 years (1.6 m), and by 80 two of
+the seven have fallen over. A long boost makes the young tree more vigorous (seed 17 at
+40 y: 10763 tips against about 4500), its low limbs grow heavy and sag to the ground, and
+the crown widens. The rest move one or two seeds without a pattern. Rejected.
+
+**Juvenile apical dominance** (`apical_dominance`, m, fading with the same
+`seedling_years`; Stava et al. 2014). A lateral bud closer than this to the tip of its own
+axis, in wood length, cannot break. The seedling stays unbranched for 3-4 years, and when
+the low laterals break they are ordinary branches: the leader keeps about 80% of the tips
+(the year-1 lateral 15-24%, against 30-50%). At 80 years the main stem runs to the top,
+22 m against 7.5-8.3 m for the adopted tree's leader before it breaks into co-stems.
+But the first fork stays at 0.29 m on all 7 seeds for every setting tried (1, 1.5 and 2 m,
+over 5 and 10 years): the low limbs (radius 33-47% of the stem) climb to 15-16 m at the
+crown edge, stay lit, and are never shed, so the crown skirts down to the ground
+(`out/seeds/dom.png`). DBH at 80 y rises from 0.64 to 0.87-1.06 m.
+
+**What is missing** is the loss of the low limbs, not a weaker seedling lateral: both
+mechanisms leave a lit low limb that the shedding rule keeps. Not adopted.
