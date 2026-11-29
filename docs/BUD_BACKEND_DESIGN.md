@@ -1393,4 +1393,6 @@ and 23 no longer drag limbs on the ground; the 80-year trees look as before. The
 to 0.35 is more open but sparse and uneven (seed 13 tall and thin, 42 lopsided). The
 cost of both is the old trunk: DBH at 200 years falls from 1.34 to 1.0-1.1 m (target
 1.6), since fewer tips feed fewer new rings. The first fork is unchanged; it is set in
-the sapling (section 30). Both options are off by default; not yet adopted.
+the sapling (section 30). Both options are off by default. Adopted for the oak
+(2026-11-29): `ground = "opaque"` and `shed_threshold_old = 0.32` in
+species/quercus_buds.toml.

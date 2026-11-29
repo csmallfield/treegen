@@ -76,8 +76,8 @@ def test_pipeline_dispatches_on_growth_model(bud_oak):
 
 def test_shedding_removes_wood_and_keeps_the_tree_valid(bud_oak):
     from treegen.core.growth import SHED
-    off = {**bud_oak, "buds": {**bud_oak["buds"], "shed_threshold": 0.0}}
-    p = {**bud_oak, "buds": {**bud_oak["buds"], "shed_threshold": 0.4}}
+    off = {**bud_oak, "buds": {**bud_oak["buds"], "shed_threshold": 0.0, "shed_threshold_old": 0.0}}
+    p = {**bud_oak, "buds": {**bud_oak["buds"], "shed_threshold": 0.4, "shed_threshold_old": 0.0}}
     kept, shed = grow_buds(off, Scene(), 3, 25), grow_buds(p, Scene(), 3, 25)
     # (shed wood that lived under KEEP_SHED_YEARS is counted but not kept in the output)
     assert kept.stats["shed_nodes"] == 0 and shed.stats["shed_nodes"] > 0

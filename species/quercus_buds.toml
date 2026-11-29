@@ -13,9 +13,11 @@ model = "buds"
 [buds]
 # calib19 rank 3 (docs/BUD_BACKEND_DESIGN.md sections 25-27): calib14 rank 0 with steering on
 # and its shape settings recalibrated, then branching_angle opened to 45 for a fuller 80-year crown,
-# and acrotony on (one lateral bud per shoot, section 29) for a clearer trunk
+# and acrotony on (one lateral bud per shoot, section 29) for a clearer trunk; then an opaque
+# ground and shedding that ramps with age (section 31) for a narrower 200-year crown
 light_model = "shadow"      # the paper's shadow propagation
 shadow_sky = "overcast"     # cast from 13 sky directions, CIE standard overcast sky
+ground = "opaque"           # section 31: no light below the ground
 shadow_a = 0.1016
 shadow_b = 1.7614
 shadow_depth = 12
@@ -26,6 +28,7 @@ resource_per_light = 2.8984
 apical_control = 0.5573
 apical_control_old = 0.4202
 shed_threshold = 0.25
+shed_threshold_old = 0.32   # section 31: shedding stricter with age, for a narrower open old crown
 max_height = 45.0           # m; hydraulic limit by height
 max_path = 66.5799          # m; hydraulic limit by path length from the root
 respiration = 0.0176        # maintenance upkeep per metre of sapwood path
