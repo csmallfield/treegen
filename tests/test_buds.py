@@ -511,3 +511,30 @@ def test_axis_juvenile_life_sheds_low_limbs_whole(bud_oak):
     # span stops only the young limbs' tips, and their twigs grow on into bushes;
     # life stops the whole limb, which is then shed
     assert low_wood("life") < 0.5 * low_wood("span")
+
+
+def test_axis_reiteration_lets_limbs_bear_limbs(bud_oak):
+    def limb_wood(**kw):
+        p = plain(calib11(bud_oak), **AXES, **kw)
+        t = _cat_tree(p, age=15)
+        return int((t["cat"] == 1).sum())
+    # a limb's laterals are twigs; with reiteration some are limbs, so there is more limb wood
+    assert limb_wood(axis_reiteration=0.3) > 1.2 * limb_wood()
+
+
+def test_juvenile_life_without_axes_clears_the_low_stem(bud_oak):
+    def low_wood(**kw):
+        t = _cat_tree({**bud_oak, "buds": {**bud_oak["buds"], **kw}}, age=15)   # the oak itself:
+        # the test oak has no low limbs to clear
+        pos, par, main = t["pos"], t["par"], t["main"]
+        stem = np.zeros(len(par), bool)
+        stem[0] = True
+        base = np.zeros(len(par))                    # height where each node's limb leaves the stem
+        for i in range(1, len(par)):                 # parents come before their children
+            stem[i] = stem[par[i]] and main[i]
+            base[i] = pos[par[i], 1] if stem[par[i]] and not stem[i] else base[par[i]]
+        return int((~stem & (base < 0.2 * pos[:, 1].max())).sum())
+    # temporary branches: the young stem's laterals are shed, so the crown base rises
+    n0 = low_wood()
+    assert n0 > 0
+    assert low_wood(axis_juvenile_effect="life", axis_juvenile_years=6.0) < 0.5 * n0

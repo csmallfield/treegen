@@ -2751,3 +2751,25 @@ the right stem at 0.52 to 0.59 h: three reach out right (length 0.39 to 0.47 h, 
 about 0.4 h, leaving at 52 to 58 degrees from vertical) and one climbs the middle of
 the crown (C565up). They carry much of the crown's right half, so a model oak needs
 limbs that fork into big limbs of their own, not only limbs off one trunk.
+
+## 52. Oak: a clear trunk on the adopted oak (2026-11-30)
+
+Tuning the limb-type oak toward the drawn goals (wider limb angles, the birch's kinked
+shoots, and a new `axis_reiteration`, partial reiteration after Halle and Oldeman, by
+which a limb's lateral starts a limb of its own) brought its score from 2.24 to 1.10.
+By eye, though, it moved away from the adopted oak, whose few big forking stems read
+as an oak. Its one weakness is a short trunk: the big forks start at 0.04 h against the
+photo's 0.14 h. So the adopted oak was kept and only the low trunk was worked on.
+
+- Juvenile apical dominance (Stava et al. 2014; `apical_dominance`, `seedling_years`)
+  clears the trunk (4 m over 12 years: lowest limb 0.156 h), but it changes the whole
+  tree to one leader with many thin limbs, a pear-shaped crown. Stronger, the young
+  tree has no laterals, no leaves, and starves into a pole.
+- Temporary branches (Barthelemy and Caraglio 2007): `axis_juvenile_effect = "life"`
+  now also works without axis categories. A lateral the main stem grew when it was t
+  years old (t under `axis_juvenile_years`) lives t more years (at least the floor x
+  `axis_juvenile_years`) and is then shed, twigs and all. The young tree's low limbs
+  feed it, then the crown base rises. It keeps the adopted oak's character with a
+  clear trunk: 6 years puts the lowest limb at 0.13 h, 10 years with floor 0.5 at
+  0.21 h. The crown is narrower than the adopted oak's (0.42 to 0.50 h at mid
+  height against 0.60; photo 0.72), since the young tree loses leaf area.

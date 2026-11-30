@@ -150,7 +150,10 @@ SCHEMA: list[Param] = [
       doc="How a young trunk's limbs differ: vigour = weaker sinks; span = full vigour but "
           "fewer growing years (axis_branch_years and axis_twig_years scaled the same way, for "
           "the limb and its twigs); life = as span, and when the limb's years are up none of "
-          "its buds grow, so it carries no leaves and is shed"),
+          "its buds grow, so it carries no leaves and is shed. Without axis categories only life "
+          "applies, to the main stem's laterals: one grown when the stem was t years old (t under "
+          "axis_juvenile_years) lives t more years (at least the floor x axis_juvenile_years), then "
+          "is shed (temporary branches), so the crown base rises to where the stem was that age"),
     P("buds", "axis_light_growth", False, "bool",
       doc="With axis categories: a branch or twig shoot's most internodes a season scale with its "
           "tip's light (0-1), as in light-driven shoot growth (LIGNUM), so lit limbs outgrow shaded "
@@ -171,6 +174,10 @@ SCHEMA: list[Param] = [
       doc="With axis categories: the trunk does not sag under its crown's weight (wood_set), as "
           "a stem's reaction wood keeps it upright (posture control, Moulia and Almeras); limbs and "
           "twigs still bend. Without it a heavy, lopsided crown can bend a young stem to the ground"),
+    P("buds", "axis_reiteration", 0.0, lo=0, hi=1,
+      doc="With axis categories: the chance (seeded) that a limb's lateral starts a limb of its "
+          "own rather than a twig (partial reiteration, Halle and Oldeman 1970): limbs fork into "
+          "big limbs, as an oak's do. A reiterated limb keeps its parent's span and life. 0 = never"),
     P("buds", "axis_twig_break", 1.0, lo=0, hi=1,
       doc="With axis categories: the chance (seeded) that a twig node gets a lateral bud, so a "
           "twig grows on as a long, little-branched whip (the long shoots of birch) instead of "

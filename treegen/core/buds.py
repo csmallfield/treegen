@@ -688,6 +688,7 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
     kink_alt = bool(B["shoot_kink_alternate"])
     angle_rate = math.radians(B["axis_angle_rate"])
     twig_break = float(B["axis_twig_break"])
+    reiterate = float(B["axis_reiteration"])
     by_demand = B["allocation"] == "demand"
     upright = bool(B["axis_upright_trunk"])
     old_shoot = int(B["axis_old_max_shoot"])
@@ -977,6 +978,11 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
             on_stem = nodes.stem[p] & ~starts_axis
             if axes:
                 cat_s = np.where(starts_axis, np.minimum(nodes.cat[p] + 1, 2), nodes.cat[p])
+                reit = np.zeros(len(act), bool)
+                if reiterate > 0:                 # partial reiteration (Halle and Oldeman): a limb's
+                    # lateral starts a limb of its own, not a twig, so limbs fork into big limbs
+                    reit = starts_axis & (nodes.cat[p] == 1) & (hash01(next_uid + np.arange(len(act)), seed, 71) < reiterate)
+                    cat_s = np.where(reit, 1, cat_s)
                 on_stem = cat_s == 0
                 ang_s = ang_cat[cat_s]
                 if angle_rate > 0:                # the set point sinks as the axis ages (Digby and Firn 1995)
@@ -1010,21 +1016,30 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
                         # so a bud on the low trunk that breaks late still makes a juvenile limb
                         born = nodes.birth[p] if juv_life else year     # (span and vigour: the season
                         trunk_age = np.maximum(born - nodes.axis_birth[p], 1.0)   # the limb starts)
-                        ramp = np.where(cat_s == 1, juv_floor + (1.0 - juv_floor) *
+                        ramp = np.where((cat_s == 1) & ~reit, juv_floor + (1.0 - juv_floor) *
                                         np.minimum(trunk_age / juvenile, 1.0), 1.0)
                         if not juv_span:          # weak limbs
                             drawn = drawn * ramp
                     if juv_span:                  # or short-lived ones: fewer growing years
                         # a new twig takes its parent's span: a short-lived limb's twigs are short-lived too
                         twig_span = nodes.span[p] if juv_life else 1.0
-                        nodes.span[s] = np.where(starts_axis, np.where(cat_s == 2, twig_span, ramp),
-                                                 nodes.span[p])
+                        nodes.span[s] = np.where(starts_axis, np.where(cat_s == 2, twig_span,
+                                                 np.where(reit, nodes.span[p], ramp)), nodes.span[p])
                     if juv_life:                  # and its twigs stop with it, after its growing years
                         end = year + (branch_years + twig_years) * ramp
-                        nodes.life_end[s] = np.where(starts_axis & (cat_s == 1),
+                        nodes.life_end[s] = np.where(starts_axis & (cat_s == 1) & ~reit,
                                                      np.where(ramp < 1.0, end, np.inf), nodes.life_end[p])
                     nodes.vigour[s] = np.where(starts_axis & (cat_s > 0), drawn,
                                                np.where(starts_axis, 1.0, nodes.vigour[p]))
+            elif juv_life and juvenile > 0:       # without axis categories: temporary branches
+                # (Barthelemy and Caraglio 2007). A lateral of the main stem grown while the stem
+                # was young lives a span that grows with the stem's age then, and is then shed,
+                # twigs and all: the young tree's low limbs feed it, and the crown base rises
+                stem_age = np.maximum(nodes.birth[p], 1.0)
+                ramp = juv_floor + (1.0 - juv_floor) * np.minimum(stem_age / juvenile, 1.0)
+                nodes.life_end[s] = np.where(starts_axis & nodes.stem[p],
+                                             np.where(ramp < 1.0, year + juvenile * ramp, np.inf),
+                                             nodes.life_end[p])
             nodes.pos[s] = nodes.pos[p] + d * length[act, None]
             nodes.path[s] = nodes.path[p] + length[act]
             nodes.dir0[s] = d
