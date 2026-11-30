@@ -2785,3 +2785,7 @@ from 6 to 9 to keep the trunk clear (lowest limb 0.137 h). At 80 years the crown
 0.63 h wide at mid height (was 0.50; photo 0.72), rounder, with limbs drooping at the
 sides; score 1.41 (was 1.77). At 200 years some seeds sprawl, limbs reaching the
 ground. Chosen by the user over the weaker pull alone (0.60 h, 8 years).
+
+The user found 52 degrees a bit wide, so `branching_angle` is now 48. At 80 years the
+crown is 0.55 h wide at mid height (52: 0.63) and the lowest limb is at 0.151 h; score
+1.45. At 200 years one seed (3) still sprawls to the ground.
