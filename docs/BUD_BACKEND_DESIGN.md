@@ -2346,7 +2346,7 @@ Still open, by eye:
 - **The oak is unchanged.** `buckling_safety` and `ring_area` are opt-in, so it grows
   as before.
 
-## 45. Birch: one arch instead of an S
+## 45. Birch: one arch instead of an S (2026-11-30)
 
 By eye, section 44's limbs became wobbly S-curves: they left the trunk, rose, then
 arched over and plunged. The limbs under the section 41 settings had the better shape,
