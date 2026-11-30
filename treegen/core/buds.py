@@ -672,6 +672,7 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
         ang_cat = np.radians(per_cat("axis_angle", B["lateral_angle"]))
         ang_cat[0] = 0.0 if not B["axis_angle"] else ang_cat[0]
         eta_cat = per_cat("axis_tropism", B["tropism"])
+        hlim_cat = per_cat("axis_height_limit", 1.0)
     branch_years = int(B["axis_branch_years"])
     twig_years = int(B["axis_twig_years"])
     vig_spread = B["axis_vigour_spread"]
@@ -867,8 +868,9 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
         if axes and light_growth:                 # a limb's shoot grows with its tip's light (LIGNUM)
             cap = np.where(bcat > 0, cap * np.clip(qb, 0.0, 1.0), cap)
         # hydraulic limit: shoots grow less with height, so the leader follows
-        # h = H (1 - exp(-c t / H)) at most (Ryan and Yoder 1997)
-        h_f = np.clip(1.0 - pos[bnode, 1] / h_max, 0.0, 1.0) if axes and h_max > 0 else 1.0
+        # h = H (1 - exp(-c t / H)) at most (Ryan and Yoder 1997); axis_height_limit scales it
+        # by category, so the leader can slow while the upper limbs still grow
+        h_f = np.clip(1.0 - hlim_cat[bcat] * pos[bnode, 1] / h_max, 0.0, 1.0) if axes and h_max > 0 else 1.0
         v0 = max(alpha * Q[0] * budget - upkeep, 0.0)
         if by_demand:                             # a sink takes no more than it can use; the rest
             dem = np.where(buds.birth[:M] < year, cap * h_f, 0.0)     # goes to its neighbours

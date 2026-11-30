@@ -461,3 +461,14 @@ def test_shoot_kink_bends_limbs_without_drift(bud_oak):
     _, straight_w = _limb_shape(_cat_tree({**base, "buds": {**base["buds"], "shoot_wander": 25.0}}, age=15))
     assert turn_k > turn0 + 1.0                  # angular kinks along the limbs
     assert straight_k > straight_w               # but the limb keeps its course: wander drifts
+
+
+def test_axis_height_limit_spares_upper_limbs(bud_oak):
+    def upper_limb_length(limit):
+        p = plain(calib11(bud_oak), **AXES, max_height=8.0, axis_height_limit=limit)
+        t = _cat_tree(p, age=20)
+        pos, par, cat = t["pos"], t["par"], t["cat"]
+        i = np.arange(1, len(cat))
+        up = i[(cat[i] > 0) & (pos[i, 1] > 0.5 * pos[:, 1].max())]
+        return float(np.linalg.norm(pos[up] - pos[par[up]], axis=1).sum())
+    assert upper_limb_length([1.0, 0.0, 0.0]) > 1.2 * upper_limb_length([1.0, 1.0, 1.0])

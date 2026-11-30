@@ -227,6 +227,11 @@ SCHEMA: list[Param] = [
       doc="With axis categories: tropism (eta) for trunk, branch and twig shoots, e.g. "
           "[0.25, 0.25, 1.5] for twigs that turn at once to their set point and hang (the "
           "pendulous twigs of birch). [] = tropism for all"),
+    P("buds", "axis_height_limit", [], "list",
+      doc="With axis categories: how strongly max_height shortens trunk, branch and twig "
+          "shoots (1 = by 1 - height / max_height, 0 = not at all), e.g. [1, 0.3, 0.3] for a "
+          "leader that slows near its height while the upper limbs still grow long, so an old "
+          "crown fills out at the top instead of tapering to a cone. [] = 1 for all"),
     P("buds", "axis_lateral_buds", [], "list",
       doc="With axis categories: lateral_buds for trunk, branch and twig shoots (how many of a "
           "season's last nodes carry a lateral bud; 0 = every node), e.g. [1, 3, 3] for a sparse "

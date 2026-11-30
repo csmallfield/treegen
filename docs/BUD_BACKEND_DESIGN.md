@@ -2464,3 +2464,58 @@ also picks up kinks. The drop below the peak, which marks a swooping S, stays sm
 
 A test checks that kinks raise the turn between successive limb internodes while the
 limbs stay straighter overall than under the same amount of wander.
+
+## 47. Birch: a full upper crown instead of a spire (2026-11-30)
+
+### Measures
+
+Added:
+- **Crown width by height:** the wood's width (2nd to 98th percentile across) in
+  each tenth of the height.
+- **Length, reach and rise by limb position:** the lower and upper halves of the
+  limbs, by origin height.
+
+The photo's crown is a pill. It is 0.28 to 0.30 h wide from 0.3 h to 0.9 h, and
+0.19 h in the top tenth. Its upper limbs are the longest (0.17 h) and climb 0.10 h.
+The model was a cone: 0.36, 0.28, 0.21 and 0.09 h wide at 0.3, 0.5, 0.7 and 0.9 h,
+with upper limbs 0.13 h long that climbed 0.06 h. Crown width at the four heights is
+now in the score.
+
+The S-curve measure now uses headings every 0.06 h. At 0.03 h it summed the section
+46 kinks, so long kinked limbs counted as S-curves.
+
+### The cause: the height limit shortened every shoot
+
+With axis categories, `max_height` scales each bud's shoot by 1 - y / max_height, by
+its own height. At 20 m on a 28 m limit, a limb's shoots grew 29% as long as at the
+base. Upper limbs, which grow while the tree is near its limit, stayed short.
+
+`buds.axis_height_limit` (new) scales that factor by category (trunk, branch, twig).
+At [1, 0.5, 1] the leader slows as before, the limbs only half as much, and twigs as
+before.
+
+The longer upper limbs then arched over and drooped: a limb's set point sank 1.5
+degrees a season, so a limb that grew longer ended aiming below level. Changes:
+- `axis_angle_rate` 1.5 to 0.5
+- `wood_set` 0.15 to 0.1
+
+### Results
+
+Five seeds, 90 years, open field:
+
+| measure | photo | section 46 | now |
+|---|---|---|---|
+| crown width at 0.3 / 0.5 / 0.7 / 0.9 h (h) | 0.30 / 0.29 / 0.28 / 0.19 | 0.36 / 0.28 / 0.21 / 0.09 | 0.23 / 0.25 / 0.27 / 0.16 |
+| upper limbs' length / rise (h) | 0.17 / 0.10 | 0.13 / 0.06 | 0.16 / 0.06 |
+| limb end angle (deg) | 96 | 77 | 58 |
+| limbs turning both ways (S, 0.06 h chords) | 0 | 0.13 | 0.10 |
+| major limbs | 16 | 21 | 26 |
+| height, DBH (m) | | 23.9, 0.58 | 24.5, 0.60 |
+| score | 0 | 0.43 | 0.46 |
+
+The score is a little worse, but by eye the upper crown is much closer: full and
+rounded, with climbing limbs. The crown widths improved most. The losses:
+- **Limb ends:** they end steeper (58 against 96 degrees). The photo's ends turn out
+  and down, most of all on the lower limbs.
+- **More limbs.**
+- **The low crown is narrower** (0.23 against 0.30 h at 0.3 h).

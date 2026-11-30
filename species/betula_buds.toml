@@ -32,7 +32,7 @@ apical_control_old = 0.50   # birch: the leader keeps its lead to old age (oak 0
 axis_sink = [1.0, 0.3, 0.15]     # sink strength in the resource sharing
 axis_max_shoot = [5, 5, 2]       # most internodes a season (x shoot_length: 0.6 m for the trunk)
 axis_angle = [0, 70, 160]        # set point from vertical: trunk up, limbs wide (the way they leave), twigs hanging
-axis_angle_rate = 1.5            # a limb's set point sinks 1.5 deg a season: upper limbs climb, lower lie near level
+axis_angle_rate = 0.5            # a limb's set point sinks 0.5 deg a season: long upper limbs keep climbing
 shoot_wander = 6.0               # each season's limb shoot sets off a little askew (12 made S-curves)
 shoot_kink = 18.0                # and each season's shoot also sets off askew from the limb's course,
 shoot_kink_alternate = true      # left and right in turn: angular kinks with no drift, as in the photo
@@ -40,6 +40,8 @@ axis_branch_years = 8            # limbs grow fast for 8 seasons, then their tip
                                  # upper and lower limbs end up alike, a pill-shaped crown
 axis_twig_years = 15             # a twig's tip stops after 15 and stays a spur
 axis_tropism = [0.15, 0.15, 0.4] # twigs turn part way to their set point: they hang at mixed angles
+axis_height_limit = [1, 0.5, 1]  # max_height slows the leader fully but limbs half: the upper limbs grow long,
+                                 # and the old crown fills out at the top (a pill, not a cone)
 axis_upright_trunk = true        # the trunk's reaction wood holds it upright (thin wood would sag)
 axis_light_growth = true         # a limb's shoots grow with its tip's light: lit limbs run long
 axis_branch_break = 0.45         # 45% of trunk nodes get a lateral bud: about 20 major limbs, as in the photo
@@ -49,7 +51,7 @@ max_height = 28.0           # m; birch: shoots shorten toward it, so height foll
                             # h = 28 (1 - exp(-0.6 t / 28)): 10, 18, 24 m at 20, 50, 90 years
 max_path = 66.5799          # m; hydraulic limit by path length from the root
 respiration = 0.0176        # maintenance upkeep per metre of sapwood path
-wood_set = 0.15             # growth-time droop, of the load added each season (0.3 sagged young limbs, which then turned up: S-curves)
+wood_set = 0.1              # growth-time droop, of the load added each season (0.3 sagged young limbs, which then turned up: S-curves)
 droop_load = "added"        # each new ring locks the bent shape in (Fournier et al. 1991): old limbs stop sagging
 reaction_wood = 0.3592      # per metre: limbs pull back toward the way they grew
 bud_life = 10               # birch

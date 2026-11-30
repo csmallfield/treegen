@@ -299,6 +299,17 @@ def length_by_height(ys, rank, base_row, H, bands=10):
     return out
 
 
+def crown_width(wood, base_row, H, bands=10):
+    """Width of the wood (2nd to 98th percentile across) in each tenth of the height, in H."""
+    yy, xx = np.nonzero(wood)
+    band = np.clip(((base_row - yy) / H * bands).astype(int), 0, bands - 1)
+    out = []
+    for b in range(bands):
+        x = xx[band == b]
+        out.append(round(float(np.percentile(x, 98) - np.percentile(x, 2)) / H, 3) if len(x) > 20 else None)
+    return out
+
+
 def trace_image(im, threshold=170, fine_threshold=215, min_axis=0.01, out=None, label=""):
     struct, fine, width = load_layers(im, threshold, fine_threshold)
     sk = skeleton(struct)
@@ -328,6 +339,7 @@ def trace_image(im, threshold=170, fine_threshold=215, min_axis=0.01, out=None, 
                         for a in sorted(rec, key=lambda a: a["origin_height"])
                         if a["rank"] == 1 and a["length"] >= 0.05],
         "structure_by_height": length_by_height(ys[~spur], rank[~spur], base_row, H),
+        "crown_width_by_height": crown_width(struct | fine, base_row, H),
         "fine": fine_summary(segs, fine_len),
     }
     if out:
@@ -393,10 +405,10 @@ def line_measures(path, H, base_row, trunk_x):
     if len(hx) >= 3:
         hd = np.arctan2(np.diff(hy), np.diff(hx))
         turn = float(np.degrees(np.abs((np.diff(hd) + np.pi) % (2 * np.pi) - np.pi)).mean())
-    # turning up (toward vertical) and down along the limb, headings every 0.03 H;
-    # an arch turns one way, an S-curve both; the peak's place along the length
+    # turning up (toward vertical) and down along the limb, headings every 0.06 H (coarse,
+    # so kinks do not count); an arch turns one way, an S-curve both
     up = down = 0.0
-    s3 = np.arange(0, length, 0.03 * H)
+    s3 = np.arange(0, length, 0.06 * H)
     if len(s3) >= 3:
         gx, gy = np.interp(s3, cum, xs), np.interp(s3, cum, ys)
         av = np.degrees(np.arctan2(np.abs(np.diff(gx)), -np.diff(gy)))
@@ -521,7 +533,12 @@ def _split_angles(limbs):
     ls = sorted(limbs, key=lambda r: r["origin_height"])
     h = len(ls) // 2
     return {"limb_start_angle_lower": round(float(np.median([r["start_angle"] for r in ls[:h]])), 1),
-            "limb_start_angle_upper": round(float(np.median([r["start_angle"] for r in ls[h:]])), 1)}
+            "limb_start_angle_upper": round(float(np.median([r["start_angle"] for r in ls[h:]])), 1),
+            "limb_length_lower": round(float(np.median([r["length"] for r in ls[:h]])), 3),
+            "limb_length_upper": round(float(np.median([r["length"] for r in ls[h:]])), 3),
+            "limb_reach_lower": round(float(np.median([r["max_reach"] for r in ls[:h]])), 3),
+            "limb_reach_upper": round(float(np.median([r["max_reach"] for r in ls[h:]])), 3),
+            "limb_rise_upper": round(float(np.median([r["rise"] for r in ls[h:]])), 3)}
 
 
 def draw_limbs(im, paths, path):
