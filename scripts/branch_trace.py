@@ -393,8 +393,20 @@ def line_measures(path, H, base_row, trunk_x):
     if len(hx) >= 3:
         hd = np.arctan2(np.diff(hy), np.diff(hx))
         turn = float(np.degrees(np.abs((np.diff(hd) + np.pi) % (2 * np.pi) - np.pi)).mean())
+    # turning up (toward vertical) and down along the limb, headings every 0.03 H;
+    # an arch turns one way, an S-curve both; the peak's place along the length
+    up = down = 0.0
+    s3 = np.arange(0, length, 0.03 * H)
+    if len(s3) >= 3:
+        gx, gy = np.interp(s3, cum, xs), np.interp(s3, cum, ys)
+        av = np.degrees(np.arctan2(np.abs(np.diff(gx)), -np.diff(gy)))
+        da = np.diff(av)
+        up, down = float(-da[da < 0].sum()), float(da[da > 0].sum())
+    peak = float(cum[int(np.argmin(ys))] / max(length, 1e-9))
     # the highest point above the base, and the tip's height against the base
     return {
+        "turn_up": round(up, 1), "turn_down": round(down, 1), "peak_at": round(peak, 2),
+        "drop_after_peak": round(float(ys[-1] - ys.min()) / H, 3),
         "origin_height": round(float(base_row - ys[0]) / H, 3),
         "length": round(length / H, 3), "chord": round(chord / H, 3),
         "reach": round(float(abs(xs[-1] - trunk_x)) / H, 3),
@@ -477,6 +489,10 @@ def trace_limbs(im, spec, H, base_row, pale):
         "limb_end_angle_q": _q([r["end_angle"] for r in limbs.values()]),
         "limb_tortuosity_q": _q([r["tortuosity"] for r in limbs.values()]),
         "limb_turn_q": _q([r["turn_per_0.02H"] for r in limbs.values()]),
+        "limb_turn_up_q": _q([r["turn_up"] for r in limbs.values()]),
+        "limb_turn_down_q": _q([r["turn_down"] for r in limbs.values()]),
+        "limb_s_share": round(float(np.mean([min(r["turn_up"], r["turn_down"]) > 25 for r in limbs.values()])), 2),
+        "limb_drop_after_peak_q": _q([r["drop_after_peak"] for r in limbs.values()]),
         "limb_width_rel_trunk_q": _q([r["width_rel_trunk"] for r in limbs.values() if "width_rel_trunk" in r]),
         **_split_angles(list(limbs.values())),
         "limbs": limbs,

@@ -2345,3 +2345,59 @@ Still open, by eye:
 - **The fine twig layer is two thirds of the photo's.**
 - **The oak is unchanged.** `buckling_safety` and `ring_area` are opt-in, so it grows
   as before.
+
+## 45. Birch: one arch instead of an S
+
+By eye, section 44's limbs became wobbly S-curves: they left the trunk, rose, then
+arched over and plunged. The limbs under the section 41 settings had the better shape,
+though the new trunks and twigs were better.
+
+### Measures of limb shape
+
+Added to `scripts/branch_trace.py` and `scripts/branch_compare.py`, from headings every
+0.03 h along each limb (angle from vertical):
+- **Turning up and turning down:** the summed decreases and increases of that angle. An
+  arch turns one way; an S-curve turns both.
+- **Share of S-curves:** limbs turning more than 25 degrees each way.
+- **Drop below the peak:** how far the tip lies below the limb's highest point (h).
+
+The photo's limbs rise almost to their tips: they drop 0.006 h below their peak, and a
+quarter turn both ways (some of that is the hand-drawn trace's wobble). Section 44's
+limbs: 61% S-curves, dropping 0.036 h.
+
+### The cause and the change
+
+- **Young limbs sagged, then turned back up.** With `wood_set` 0.3 a young limb's thin
+  base sagged under each season's new load. Its later shoots aimed back up at the set
+  point, then sagged in turn.
+- **The set point was steeper than the branching angle,** 50 against 60 degrees, so
+  each limb also bent upward just after leaving the trunk.
+- **Shoot wander of 12 degrees a season** added wobble on top.
+
+Adopted:
+- `wood_set` 0.3 to 0.15
+- `axis_angle` for limbs 50 to 70
+- `branching_angle` 60 to 65
+- `shoot_wander` 12 to 6
+
+### Results
+
+Five seeds, 90 years, open field:
+
+| measure | photo | section 44 | now |
+|---|---|---|---|
+| limb start angle (deg) | 57 | 57 | 55 |
+| limb end angle (deg) | 96 | 87 | 76 |
+| limb turning up / down (deg) | 23 / 24 | 39 / 76 | 17 / 28 |
+| limbs turning both ways (S) | 0.25 | 0.61 | 0.34 |
+| drop below the peak (h) | 0.006 | 0.036 | 0.002 |
+| limb reach (h) | 0.11 | 0.09 | 0.12 |
+| fine twig length (h) | 10.3 | 6.8 | 8.0 |
+| score (with the shape measures) | 0 | 0.50 | 0.43 |
+
+Height (23.8 m) and DBH (0.58 m) are unchanged.
+
+Still open:
+- **The lowest, oldest limbs still hump and hook.**
+- **The upper crown is short-limbed and spire-like.**
+- **The lower limbs leave at 55 degrees** against the photo's 82.

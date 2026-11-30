@@ -31,9 +31,9 @@ apical_control_old = 0.50   # birch: the leader keeps its lead to old age (oak 0
 # They replace apical dominance: the trunk holds its lead because branches are weaker sinks
 axis_sink = [1.0, 0.3, 0.15]     # sink strength in the resource sharing
 axis_max_shoot = [5, 5, 2]       # most internodes a season (x shoot_length: 0.6 m for the trunk)
-axis_angle = [0, 50, 160]        # set point from vertical: trunk up, limbs climbing, twigs hanging
+axis_angle = [0, 70, 160]        # set point from vertical: trunk up, limbs wide (the way they leave), twigs hanging
 axis_angle_rate = 1.5            # a limb's set point sinks 1.5 deg a season: upper limbs climb, lower lie near level
-shoot_wander = 12.0              # each season's limb shoot sets off askew: limbs bend and wander
+shoot_wander = 6.0               # each season's limb shoot sets off a little askew (12 made S-curves)
 axis_branch_years = 8            # limbs grow fast for 8 seasons, then their tips grow on as twigs:
                                  # upper and lower limbs end up alike, a pill-shaped crown
 axis_twig_years = 15             # a twig's tip stops after 15 and stays a spur
@@ -47,12 +47,12 @@ max_height = 28.0           # m; birch: shoots shorten toward it, so height foll
                             # h = 28 (1 - exp(-0.6 t / 28)): 10, 18, 24 m at 20, 50, 90 years
 max_path = 66.5799          # m; hydraulic limit by path length from the root
 respiration = 0.0176        # maintenance upkeep per metre of sapwood path
-wood_set = 0.3              # growth-time droop, of the load added each season
+wood_set = 0.15             # growth-time droop, of the load added each season (0.3 sagged young limbs, which then turned up: S-curves)
 droop_load = "added"        # each new ring locks the bent shape in (Fournier et al. 1991): old limbs stop sagging
 reaction_wood = 0.3592      # per metre: limbs pull back toward the way they grew
 bud_life = 10               # birch
 lateral_buds = 1            # acrotony: one lateral bud per season's shoot, at its end
-branching_angle = 60.0       # birch: limbs leave the trunk wide (photo: 57 deg from vertical)
+branching_angle = 65.0       # birch: limbs leave the trunk wide (photo: 57 deg from vertical, measured over 0.03 h)
 phyllotaxis = 137.5
 light_weight = 0.1          # calib19 rank 3: a light steer, which with tropism removes the rods
 tropism = 0.15              # birch: a light pull to the set point (oak 0.05)
