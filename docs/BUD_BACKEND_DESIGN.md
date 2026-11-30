@@ -2803,4 +2803,11 @@ Later trials, none adopted (the user judged the oak done as it stands, 2026-11-3
 - `refinement.phototropism` has no effect on bud trees.
 
 The adopted oak: the settings above with `branching_angle` 48, `tropism` 0.03,
-`axis_juvenile_years` 9 (`life`).
+`axis_juvenile_years` 9 (`life`), and then, chosen by the user from the plausible
+variants, `axis_upright_trunk` with 15 degree alternating `shoot_kink` (no extra sag).
+The variant that also let old limbs sag (reaction wood 0.15, `wood_set` 0.3) collapsed
+by 200 years: with `droop_load = "total"` the whole load bends the wood again every
+season, and with weak reaction wood nothing pulls it back, so the old limbs lay on the
+ground. `droop_load = "added"` (each ring locks the shape in) kept it standing, with a
+more upright, vase-shaped old crown; not chosen. With kinks and the upright trunk the
+200-year crown spreads wide; one seed (7) sprawls low and one (17) is lopsided.

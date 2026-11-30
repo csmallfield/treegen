@@ -20,7 +20,8 @@ CALIB11 = {"shadow_sky": "zenith", "shadow_a": 0.0488, "shadow_b": 1.8072, "shad
            "apical_control_old": 0.4801, "shed_threshold": 0.2617, "max_path": 68.0488,
            "respiration": 0.0225, "wood_set": 0.1, "reaction_wood": 0.809, "bud_life": 5,
            "branching_angle": 40.8055, "light_weight": 0.1404, "tropism": -0.1149,
-           "axis_juvenile_years": 0.0, "axis_juvenile_effect": "vigour"}
+           "axis_juvenile_years": 0.0, "axis_juvenile_effect": "vigour",
+           "shoot_kink": 0.0, "shoot_kink_alternate": False, "axis_upright_trunk": False}
 
 
 def calib11(p, **buds):
