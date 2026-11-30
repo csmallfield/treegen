@@ -2191,3 +2191,80 @@ Still open, by eye:
   low limbs. DBH 0.85 m is high.
 - **Crown openness is lower** (0.22 against 0.37): the hanging twigs fill the outline.
 - **Demand sharing** is the route to longer sprays if it can be recalibrated.
+
+## 43. Measuring the photo by rank (2026-11-30)
+
+By eye, the section 42 birch looked much worse than section 41's, though its summary
+numbers (height, DBH, width, leader) were as good. Those numbers do not see branch
+shape, so the photo is now measured rank by rank, and the trees are measured the same
+way. The birch's settings are back to section 41's (a34ad52). The section 42 options
+stay in the code, unset.
+
+### Tools
+
+- **`scripts/branch_trace.py`** traces an image of a bare tree in two layers:
+  - **Structure:** wood at least 3 px wide and darker than 170, plus the trunk's pale
+    bark. It is skeletonised into a hierarchy: at each fork the widest child goes on,
+    and the others start an axis one rank down.
+  - **Fine twigs:** the thinner wood darker than 215, cut into segments at junctions.
+    Each segment is measured for length, angle from vertical and height.
+  - **Drawn limbs (`--limbs`):** on a real photo the automatic hierarchy is unreliable.
+    Crossing twigs make false junctions, and the white bark drops out. So the trunk
+    and major limbs are drawn by hand as waypoints, kept in `reference_local/` with
+    the photo. Each limb is snapped to the darkest path between its waypoints. The
+    trunk is re-centred row by row on its bark.
+  - **Per limb:** origin height, length, reach, start and end angles, tortuosity
+    (length / chord), turning (heading change per 0.02 h), and width just past the
+    junction against the trunk's width.
+- **`scripts/branch_compare.py`** grows trees and measures them the same way:
+  - **The render:** each tree is drawn side on at the photo's scale, every segment at
+    its real diameter, anti-aliased, so a twig thinner than a pixel is a faint line.
+  - **Automatic layers:** the render goes through the same structure and fine-twig
+    layers as the photo.
+  - **Trunk and limbs:** these come from the model itself. The trunk is the stem as the
+    eye follows it, and the limbs are the branches leaving it, at least 0.05 h long.
+
+### The photo against the section 41 and 42 birch
+
+Cohort scene, 90 years, seeds 42, 3 and 17 (mean):
+
+| measure | photo | section 41 | section 42 |
+|---|---|---|---|
+| major limbs (at least 0.05 h) | 16 (drawn; a lower bound) | 37 | 38 |
+| lowest major limb (h) | 0.12 | 0.33 | 0.36 |
+| major limb start angle from vertical (deg) | 57 | 24 | 26 |
+| major limb end angle (deg) | 96 | 105 | 164 |
+| major limb reach from the trunk (h) | 0.11 | 0.057 | 0.052 |
+| major limb length (h) | 0.17 | 0.14 | 0.14 |
+| major limb width / trunk width | 0.17 | 0.38 | 0.37 |
+| major limb tortuosity | 1.23 | 1.28 | 2.03 |
+| major limb turning (deg per 0.02 h) | 18 | 19 | 28 |
+| trunk width at 0.7 h / base | 0.40 | 0.56 | 0.55 |
+| fine twig length (h) | 10.3 | 2.0 | 0.7 |
+| fine twig share within 30 deg of vertical | 0.44 | 0.17 | 0.84 |
+| fine twig share within 30 deg of level | 0.29 | 0.57 | 0.03 |
+
+The table explains what the eye saw:
+- **Section 42's limbs hook straight down at the end** (end angle 164), and they are
+  twice as crooked.
+- **Section 42's twigs hang plumb:** 84% of their length is within 30 degrees of
+  vertical. In the photo the twigs hang at mixed angles.
+
+Both settings share bigger errors:
+- **Limbs leave the trunk too steeply:** 24 degrees from vertical against 57.
+- **Limbs reach half as far.**
+- **Limbs are twice as thick for the trunk.** Under the pipe model a limb carrying a
+  share f of the tips has a width ratio of f^(1/n). The photo's 0.17, with about 30
+  limbs, points to n near 2 (da Vinci's rule) rather than the birch's 2.8.
+- **There are too many limbs.**
+- **The fine twig layer is about a fifth of the photo's.**
+
+### Caveats
+
+- **The photo's base is cut off,** so heights are fractions of the visible height. The
+  lowest limb is the most affected.
+- **The photo's limbs were drawn by hand.** Some upper-crown limbs may be missed, so
+  its limb count is a lower bound.
+- **Renders have no blur or sharpening,** so fine-twig lengths compare in kind more
+  than in amount.
+- **The photo's trunk width profile is noisy** where limbs join.
