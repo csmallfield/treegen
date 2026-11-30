@@ -415,3 +415,17 @@ def test_twig_break_leaves_twigs_less_branched(bud_oak):
         lat = i[~t["main"][i]]
         return int((t["cat"][t["par"][lat]] == 2).sum()) / max(int((t["cat"] == 2).sum()), 1)
     assert twig_laterals(0.2) < twig_laterals(1.0)
+
+
+def test_buckling_safety_thickens_a_slender_stem(bud_oak):
+    from treegen.pipeline import assemble_skeleton
+    p = plain(calib11(bud_oak), **AXES)
+    g = grow_buds(p, Scene(), 3, 15)
+
+    def dbh(safety):
+        q = {**p, "radii": {**p["radii"], "ring_area": 2e-7, "buckling_safety": safety}}
+        return assemble_skeleton(g, q, 3).dbh
+    h = float(g.pos[:, 1].max())
+    need = (2.0 * (h - 1.3) / (0.792 * (8.0e9 / (750.0 * 9.81)) ** (1 / 3))) ** 1.5   # at breast height
+    assert dbh(0.0) < need                                          # foliage alone: too slender
+    assert dbh(2.0) >= 0.8 * need                                    # held to the buckling margin

@@ -39,13 +39,44 @@ def pipe_radii(ng: NodeGraph, params: dict) -> np.ndarray:
         # node carried, so a one-season tip has tip_radius and long-lived wood the most. The
         # pipe exponent applies as for the plain pipe model (2 = area-preserving), or
         # radii.ring_area gives each tip-year a fixed ring area (see ring_radius)
-        return ring_radius(ng.ring_area, R)
+        r = ring_radius(ng.ring_area, R)
+        if R.get("buckling_safety", 0.0) > 0:
+            r = _stem_buckling(ng, r, R["buckling_safety"])
+        return r
     order_csr, starts, ends = ng.children()
     nkids = ends - starts
     tips = (nkids == 0).astype(np.float64)
     # shed limbs still thickened the trunk while they lived: keep their pipes
     units = ng.subtree_sum(tips + ng.shed_tips)
     return rt * np.power(np.maximum(units, 1.0), 1.0 / n_exp)
+
+
+def _stem_buckling(ng: NodeGraph, r: np.ndarray, safety: float) -> np.ndarray:
+    """Thicken the stem to its buckling limit: a column of height h stands under its own
+    weight while its diameter is at least d = (safety * h / (0.792 (E / (rho g))^(1/3)))^1.5
+    (Greenhill 1881; trees keep a margin above it, elastic similarity, McMahon 1973). The
+    stem is followed from the root into the child reaching highest; each stem node gets at least
+    the diameter for the stem above it. Foliage-driven wood (pipe or rings) alone makes a
+    young tree, with few tips, far too slender."""
+    from .refine import G, GREEN_OAK_E
+    order_csr, starts, ends = ng.children()
+    reach = ng.pos[:, 1].copy()                  # highest point above each node
+    for lvl in reversed(ng.levels()[1:]):
+        np.maximum.at(reach, ng.parent[lvl], reach[lvl])
+    path = [0]
+    k = 0
+    while ends[k] > starts[k]:
+        kids = order_csr[starts[k]:ends[k]]
+        k = int(kids[np.argmax(reach[kids])])
+        path.append(k)
+    path = np.array(path)
+    top = float(ng.pos[path, 1].max())
+    h = np.maximum(top - ng.pos[path, 1], 0.0)
+    c = 0.792 * (GREEN_OAK_E / (WOOD_DENSITY * G)) ** (1.0 / 3.0)
+    d = (safety * h / c) ** 1.5
+    r = r.copy()
+    r[path] = np.maximum(r[path], d / 2.0)
+    return r
 
 
 def shape_radii(ng: NodeGraph, br: Branches, r: np.ndarray, params: dict, st: AgeState) -> np.ndarray:

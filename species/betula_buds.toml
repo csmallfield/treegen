@@ -2,8 +2,8 @@
 # Experimental: the adopted oak's settings (quercus_buds.toml) with the birch traits
 # marked below, grown with axis categories (trunk, branch, twig; sections 37-38).
 # Targets in treegen/study.py; reference photo in reference_local/ (not in the repository).
-# The photo's look (a trunk clear to a third of its height) comes from growing it among
-# neighbours (--scene cohort); in the open field it keeps long, low, sweeping limbs.
+# Tuned against the photo's measured branches (scripts/branch_trace.py, branch_compare.py;
+# design doc section 44), grown in the open field.
 [meta]
 name = "betula_pendula_buds"
 reference_age = 50
@@ -30,37 +30,41 @@ apical_control_old = 0.50   # birch: the leader keeps its lead to old age (oak 0
 # axis categories (section 37): trunk, branch, twig; a lateral starts one category down.
 # They replace apical dominance: the trunk holds its lead because branches are weaker sinks
 axis_sink = [1.0, 0.3, 0.15]     # sink strength in the resource sharing
-axis_max_shoot = [5, 6, 2]       # most internodes a season (x shoot_length: 0.6 m for the trunk)
-axis_angle = [0, 40, 160]        # set point from vertical: trunk up, limbs out, twigs hanging
-axis_angle_rate = 2.5            # a limb's set point sinks 2.5 deg a season: limbs rise, then arch over
+axis_max_shoot = [5, 5, 2]       # most internodes a season (x shoot_length: 0.6 m for the trunk)
+axis_angle = [0, 50, 160]        # set point from vertical: trunk up, limbs climbing, twigs hanging
+axis_angle_rate = 1.5            # a limb's set point sinks 1.5 deg a season: upper limbs climb, lower lie near level
 shoot_wander = 12.0              # each season's limb shoot sets off askew: limbs bend and wander
 axis_branch_years = 8            # limbs grow fast for 8 seasons, then their tips grow on as twigs:
                                  # upper and lower limbs end up alike, a pill-shaped crown
 axis_twig_years = 15             # a twig's tip stops after 15 and stays a spur
+axis_tropism = [0.15, 0.15, 0.4] # twigs turn part way to their set point: they hang at mixed angles
+axis_upright_trunk = true        # the trunk's reaction wood holds it upright (thin wood would sag)
 axis_light_growth = true         # a limb's shoots grow with its tip's light: lit limbs run long
-axis_branch_break = 0.6          # 60% of trunk nodes get a lateral bud: irregular limb spacing
+axis_branch_break = 0.45         # 45% of trunk nodes get a lateral bud: about 20 major limbs, as in the photo
 shed_measure = "exposure"   # birch: shed by the mean light of a branch's leaves (section 38)
-shed_threshold = 0.25       # birch: flat, no age ramp (section 36)
+shed_threshold = 0.3        # birch: flat, no age ramp (section 36)
 max_height = 28.0           # m; birch: shoots shorten toward it, so height follows
                             # h = 28 (1 - exp(-0.6 t / 28)): 10, 18, 24 m at 20, 50, 90 years
 max_path = 66.5799          # m; hydraulic limit by path length from the root
 respiration = 0.0176        # maintenance upkeep per metre of sapwood path
-wood_set = 0.1951           # growth-time droop
+wood_set = 0.3              # growth-time droop, of the load added each season
+droop_load = "added"        # each new ring locks the bent shape in (Fournier et al. 1991): old limbs stop sagging
 reaction_wood = 0.3592      # per metre: limbs pull back toward the way they grew
 bud_life = 10               # birch
 lateral_buds = 1            # acrotony: one lateral bud per season's shoot, at its end
-branching_angle = 45.0       # calib19 rank 3 had 37.7; 45 fills and rounds the 80-year crown
+branching_angle = 60.0       # birch: limbs leave the trunk wide (photo: 57 deg from vertical)
 phyllotaxis = 137.5
 light_weight = 0.1          # calib19 rank 3: a light steer, which with tropism removes the rods
-tropism = 0.25              # birch: ascending branches, a narrow crown (oak 0.05)
+tropism = 0.15              # birch: a light pull to the set point (oak 0.05)
 
 [architecture]
 max_order = 4
 min_radius_for_mesh = 0.04
 
 [radii]
-pipe_exponent = 2.8         # birch: fitted to DBH 0.40 m at 50 y and 0.55 m at 90 y with axis categories
+ring_area = 4e-7            # birch: m^2 of wood per tip-year (Pressler): limbs a quarter of the trunk's width, as in the photo
 tip_radius = 0.003          # m; birch: a 6 mm current-year shoot (oak 9 mm)
+buckling_safety = 2.3       # the stem stands with this margin over its buckling height: DBH 0.13 / 0.4 / 0.6 m at 20 / 50 / 90 y
 trunk_flare = { amount = 0.4, height = 0.08 }
 junction_swell = 1.15
 

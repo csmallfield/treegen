@@ -2268,3 +2268,80 @@ Both settings share bigger errors:
 - **Renders have no blur or sharpening,** so fine-twig lengths compare in kind more
   than in amount.
 - **The photo's trunk width profile is noisy** where limbs join.
+
+## 44. Tuning the birch against the photo's measures (2026-11-30)
+
+The birch was tuned with `scripts/branch_compare.py` (section 43) on seeds 42, 3,
+17, 5 and 23 at 90 years. A score averages each measure's error against the photo.
+It is a guide only: every candidate was also checked by eye on all five seeds. The
+photo's limbs were drawn by hand, the most visible ones, so each tree's limb measures
+now use its longest limbs, as many as the photo has. Limbs are followed only as far as
+their wood is visible (1.5 px).
+
+### What moved it
+
+- **Thinner limbs: Pressler's-law wood (`radii.ring_area`).** With the pipe exponent
+  at 2.8, a limb was 0.38 of the trunk's width against the photo's 0.17. Each
+  tip-year now adds a fixed area of wood, which is area-preserving at a fork, while
+  twigs keep their own `tip_radius`.
+  - **Exponent 2 alone did not work.** It made the trunk four times too thick, and the
+    `tip_radius` that fixed that (0.5 mm) killed the seedling: thin wood sags.
+  - **The thinner wood needs `axis_upright_trunk`,** or the trunk sags over.
+- **Wide limb angles:** set point 50 degrees, sinking 1.5 degrees a season.
+  - **Branching angle:** 60 degrees.
+  - **Pull toward the set point:** 0.15.
+  - **Result:** upper limbs leave the trunk at 47 degrees and lower ones at 68
+    (photo: 50 and 82). Before, every limb left at about 24.
+- **Fewer limbs:** `axis_branch_break` 0.45, about 20 limbs of 0.05 h or more.
+- **Old limbs stop sagging: `droop_load = "added"` (Fournier et al. 1991), at 0.3.**
+  - **Only the load gained each season bends the wood,** because each ring locks the
+    shape in.
+  - **Under the total load,** the thin low limbs sagged further every year and plunged
+    to the ground.
+  - **Capping the sinking set point did nothing:** the plunge was sag.
+- **Twigs at mixed angles:** `axis_tropism` [0.15, 0.15, 0.4]. Of the fine twig
+  length, 44% is within 30 degrees of vertical and 28% within 30 of level (photo: 44%
+  and 29%). At 1.5 (section 42) they hung plumb; at 0.15 they lay level.
+- **A stem that can stand: `radii.buckling_safety` (new).**
+  - **The problem:** foliage-driven wood made a 20-year birch 9.6 m tall on a 2 cm stem,
+    because a young tree has few tips.
+  - **The rule:** the stem is now at least as thick as a column that stands under its
+    own weight with a margin over Greenhill's buckling height. That is
+    d = (s h / (0.792 (E / rho g))^(1/3))^1.5, with h the stem above that point:
+    elastic similarity (McMahon 1973).
+  - **The stem:** followed from the root into the child reaching highest.
+  - **At s = 2.3:** DBH is 0.13, 0.4 and 0.6 m at 20, 50 and 90 years (targets 0.20,
+    0.40 and 0.55).
+- **Open field instead of the cohort.** Neighbours cleared the trunk to 0.3-0.4 h and
+  thinned the fine twigs. In the open field the lowest limb is at 0.18 h. The photo's
+  base is cut off, so its 0.12 h of visible height is likely about 0.2 h of the full
+  height.
+
+### Results
+
+Five seeds, 90 years, open field:
+
+| measure | photo | section 41 settings | now |
+|---|---|---|---|
+| major limbs (at least 0.05 h) | 16 (drawn; a lower bound) | 40 | 20 |
+| lowest major limb (h) | 0.12 (visible height) | 0.06 | 0.18 |
+| limb start angle, lower / upper limbs (deg) | 82 / 50 | 23 / 28 | 68 / 47 |
+| limb end angle (deg) | 96 | 138 | 87 |
+| limb length / reach (h) | 0.17 / 0.11 | 0.23 / 0.13 | 0.15 / 0.09 |
+| limb width / trunk width | 0.17 | 0.32 | 0.26 |
+| limb tortuosity | 1.23 | 1.38 | 1.22 |
+| trunk width / height | 0.020 | 0.028 | 0.024 |
+| fine twig length (h) | 10.3 | 3.3 | 6.8 |
+| fine twigs within 30 deg of vertical / of level | 0.44 / 0.29 | 0.29 / 0.46 | 0.44 / 0.28 |
+| height, DBH (m) | | 24.0, 0.72 | 24.0, 0.58 |
+| score | 0 | 1.16 | 0.32 |
+
+Still open, by eye:
+- **The upper crown is a narrow spire.** The photo's upper limbs climb long and wide.
+- **Limbs sit in tiers whose ends hook down a little.**
+- **On some seeds the lowest limbs reach the ground.**
+- **Limbs are still thicker than the photo's,** and the trunk tapers more (0.32 of its
+  base width at 0.7 h against 0.40).
+- **The fine twig layer is two thirds of the photo's.**
+- **The oak is unchanged.** `buckling_safety` and `ring_area` are opt-in, so it grows
+  as before.

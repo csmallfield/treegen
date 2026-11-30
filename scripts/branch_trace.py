@@ -478,9 +478,20 @@ def trace_limbs(im, spec, H, base_row, pale):
         "limb_tortuosity_q": _q([r["tortuosity"] for r in limbs.values()]),
         "limb_turn_q": _q([r["turn_per_0.02H"] for r in limbs.values()]),
         "limb_width_rel_trunk_q": _q([r["width_rel_trunk"] for r in limbs.values() if "width_rel_trunk" in r]),
+        **_split_angles(list(limbs.values())),
         "limbs": limbs,
     }
     return out, paths
+
+
+def _split_angles(limbs):
+    """Median start angle of the lower and upper half of the limbs, by origin height."""
+    if len(limbs) < 2:
+        return {}
+    ls = sorted(limbs, key=lambda r: r["origin_height"])
+    h = len(ls) // 2
+    return {"limb_start_angle_lower": round(float(np.median([r["start_angle"] for r in ls[:h]])), 1),
+            "limb_start_angle_upper": round(float(np.median([r["start_angle"] for r in ls[h:]])), 1)}
 
 
 def draw_limbs(im, paths, path):

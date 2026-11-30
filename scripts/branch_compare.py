@@ -11,7 +11,9 @@ The render goes through the same automatic layers as the photo (structure ranks,
 fine-twig segments). The trunk and major limbs come from the model itself: the stem
 as the eye follows it (treegen.metrics.stem_path) and the branches leaving it, at
 least 0.05 of the height long, projected to the side view and measured with the
-same line measures as the photo's hand-drawn limbs.
+same line measures as the photo's hand-drawn limbs. Since the photo's limbs were
+drawn by hand (the most visible ones), each tree's limb measures use its longest
+limbs, as many as the photo has; the limb count is of all of them.
 
 Prints the photo's value and each variant's mean (and range over seeds) for each
 measure, and writes OUT/<variant>_s<seed>.png (render with the tracing) and
@@ -20,6 +22,7 @@ OUT/compare.json.
 from __future__ import annotations
 
 import argparse
+import os
 import json
 import sys
 from pathlib import Path
@@ -29,7 +32,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
-from branch_trace import _q, line_measures, trace_image  # noqa: E402
+from branch_trace import _q, _split_angles, line_measures, trace_image  # noqa: E402
 
 
 def render_photo_like(sk, height_px, width_px, view="side", ss=3):
@@ -64,7 +67,7 @@ def render_photo_like(sk, height_px, width_px, view="side", ss=3):
     return np.asarray(im).astype(float), mpp, height_px + margin, width_px / 2
 
 
-def model_limbs(sk, mpp, base_row, trunk_x, H, min_len=0.05, view="side"):
+def model_limbs(sk, mpp, base_row, trunk_x, H, min_len=0.05, view="side", min_px=1.5):
     """The stem as the eye follows it and the live branches leaving it, as pixel lines."""
     from treegen.metrics import stem_path
     path, _, kids = stem_path(sk)
@@ -81,7 +84,12 @@ def model_limbs(sk, mpp, base_row, trunk_x, H, min_len=0.05, view="side"):
                 continue
             line = [int(k), c]                                   # follow the thickest child out
             while line[-1] in kids:
-                line.append(max(kids[line[-1]], key=lambda j: r[j]))
+                nxt = max(kids[line[-1]], key=lambda j: r[j])
+                if 2 * r[nxt] / mpp < min_px:          # as far as the wood is visible, as the
+                    break                               # photo's limbs were drawn
+                line.append(nxt)
+            if len(line) < 3:
+                continue
             p = to_px(np.array(line))
             rec = line_measures(p, H, base_row, trunk_x)
             if rec["length"] >= min_len:
@@ -95,11 +103,17 @@ def model_limbs(sk, mpp, base_row, trunk_x, H, min_len=0.05, view="side"):
     return stem, limbs, path
 
 
-def measure_tree(sk, H_px, W_px, out_png=None, label=""):
+def measure_tree(sk, H_px, W_px, out_png=None, label="", n_limbs=None):
     im, mpp, base_row, trunk_x = render_photo_like(sk, H_px, W_px)
     res = trace_image(im, out=out_png, label=label)
+    if out_png:
+        from PIL import Image
+        Image.fromarray(im.astype(np.uint8)).save(str(out_png) + "_render.png")
     H = res["height_px"]
     stem, limbs, path = model_limbs(sk, mpp, base_row, trunk_x, H)
+    n_all = len(limbs)
+    if n_limbs:                                  # the photo's limbs were drawn: the most visible,
+        limbs = sorted(limbs, key=lambda l: -l["length"])[:n_limbs]   # so compare the longest
     r = sk.radius[path]
     yh = sk.points[path, 1] / sk.points[path, 1].max()
     base = float(np.median(r[(yh > 0.03) & (yh < 0.08)])) if np.any((yh > 0.03) & (yh < 0.08)) else float(r[0])
@@ -112,7 +126,7 @@ def measure_tree(sk, H_px, W_px, out_png=None, label=""):
         "trunk": {"base_width_rel_h": round(2 * base / mpp / H, 4), "width_profile_rel_base": prof,
                   "lean": round(float(np.abs(stem[:, 0] - trunk_x).max()) / H, 3),
                   "turn_per_0.02H": tl["turn_per_0.02H"]},
-        "limb_count": len(limbs),
+        "limb_count": n_all,
         "limb_origin_heights": sorted(l["origin_height"] for l in limbs),
         "limb_length_q": _q([l["length"] for l in limbs]),
         "limb_reach_q": _q([l["max_reach"] for l in limbs]),
@@ -121,6 +135,7 @@ def measure_tree(sk, H_px, W_px, out_png=None, label=""):
         "limb_tortuosity_q": _q([l["tortuosity"] for l in limbs]),
         "limb_turn_q": _q([l["turn_per_0.02H"] for l in limbs]),
         "limb_width_rel_trunk_q": _q([l["width_rel_trunk"] for l in limbs if "width_rel_trunk" in l]),
+        **_split_angles(limbs),
     }
     return res
 
@@ -145,6 +160,8 @@ MEASURES = [
     ("major limb length, upper quartile (h)", lambda r: _get(r, "drawn", "limb_length_q", 2)),
     ("major limb reach, median (h)", lambda r: _get(r, "drawn", "limb_reach_q", 1)),
     ("major limb start angle, median (deg)", lambda r: _get(r, "drawn", "limb_start_angle_q", 1)),
+    ("lower limbs' start angle, median (deg)", lambda r: _get(r, "drawn", "limb_start_angle_lower")),
+    ("upper limbs' start angle, median (deg)", lambda r: _get(r, "drawn", "limb_start_angle_upper")),
     ("major limb end angle, median (deg)", lambda r: _get(r, "drawn", "limb_end_angle_q", 1)),
     ("major limb width / trunk width, median", lambda r: _get(r, "drawn", "limb_width_rel_trunk_q", 1)),
     ("major limb tortuosity, median", lambda r: _get(r, "drawn", "limb_tortuosity_q", 1)),
@@ -162,11 +179,59 @@ MEASURES = [
 ]
 
 
-def main():
-    from treegen.study import grow_and_measure  # noqa: F401  (keeps study's path setup)
+# the score: each measure's error against the photo over a scale, averaged (a guide only;
+# the photo's limb count is a lower bound and its fine-twig length is blurred)
+SCORE = [
+    ("major limb start angle, median (deg)", "abs", 20.0),
+    ("major limb end angle, median (deg)", "abs", 20.0),
+    ("lower limbs' start angle, median (deg)", "abs", 20.0),
+    ("upper limbs' start angle, median (deg)", "abs", 20.0),
+    ("trunk width / height", "log", 0.4),
+    ("major limb reach, median (h)", "log", 0.5),
+    ("major limb length, median (h)", "log", 0.5),
+    ("major limb width / trunk width, median", "log", 0.5),
+    ("major limb tortuosity, median", "abs", 0.2),
+    ("major limbs (count)", "log", 0.7),
+    ("trunk width at 0.7 h / base", "abs", 0.2),
+    ("fine twig share within 30 deg of vertical", "abs", 0.15),
+    ("fine twig share within 30 deg of level", "abs", 0.15),
+    ("fine twig length (h)", "log", 1.0),
+]
+
+
+def score(photo, runs):
+    get = dict(MEASURES)
+    errs = []
+    for name, kind, scale in SCORE:
+        pv = get[name](photo)
+        vals = [get[name](r) for r in runs]
+        vals = [v for v in vals if v is not None]
+        if pv is None or not vals:
+            continue
+        m = float(np.mean(vals))
+        e = abs(m - pv) if kind == "abs" else abs(np.log(max(m, 1e-6) / max(pv, 1e-6)))
+        errs.append(e / scale)
+    return float(np.mean(errs)) if errs else float("nan")
+
+
+def _one(job):
+    species, v, scene, seed, age, H_px, W_px, out, n_limbs = job
     from treegen.study import load_params, load_scene_named, label as vlabel, tag
     from treegen.core.buds import grow_buds
     from treegen.pipeline import assemble_skeleton
+    from treegen.metrics import tree_metrics
+    p = load_params(species, v)
+    g = grow_buds(p, load_scene_named(scene), seed, age)
+    sk = assemble_skeleton(g, p, seed)
+    res = measure_tree(sk, H_px, W_px, Path(out) / f"{tag(v)}_s{seed}", label=f"{vlabel(v)} s{seed}",
+                       n_limbs=n_limbs)
+    res.pop("axes", None)
+    m = tree_metrics(sk)
+    res["size"] = {"height_m": float(m["height"]), "dbh_m": float(m["dbh"]), "live": int(g.stats["alive"])}
+    return vlabel(v), seed, res
+
+
+def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--species", default=str(ROOT / "species" / "betula_buds.toml"))
     ap.add_argument("--scene", default="cohort")
@@ -176,6 +241,7 @@ def main():
     ap.add_argument("--no-base", action="store_true")
     ap.add_argument("--photo", default=str(ROOT / "reference_local" / "birch_trace.json"))
     ap.add_argument("--out", required=True)
+    ap.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 1))
     a = ap.parse_args()
     photo = json.loads(Path(a.photo).read_text())
     H_px = int(photo["height_px"])
@@ -183,17 +249,15 @@ def main():
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     variants = ([None] if not a.no_base else []) + a.var
-    results = {}
-    for v in variants:
-        p = load_params(a.species, v)
-        runs = []
-        for seed in [int(s) for s in a.seeds.split(",")]:
-            g = grow_buds(p, load_scene_named(a.scene), seed, a.age)
-            sk = assemble_skeleton(g, p, seed)
-            res = measure_tree(sk, H_px, W_px, out / f"{tag(v)}_s{seed}", label=f"{vlabel(v)} s{seed}")
-            res.pop("axes", None)
-            runs.append(res)
-        results[vlabel(v)] = runs
+    seeds = [int(x) for x in a.seeds.split(",")]
+    n_limbs = (photo.get("drawn") or {}).get("limb_count")
+    jobs = [(a.species, v, a.scene, sd, a.age, H_px, W_px, str(out), n_limbs) for v in variants for sd in seeds]
+    from concurrent.futures import ProcessPoolExecutor
+    from treegen.study import label as vlabel
+    results = {vlabel(v): [] for v in variants}
+    with ProcessPoolExecutor(max_workers=a.workers) as ex:
+        for name, seed, res in ex.map(_one, jobs):
+            results[name].append(res)
     names = list(results)
     w = max(len(m[0]) for m in MEASURES) + 2
     head = "".ljust(w) + "photo".rjust(9) + "".join(f"{('v%d' % i):>18}" for i in range(len(names)))
@@ -210,6 +274,15 @@ def main():
             else:
                 row += "-".rjust(18)
         lines.append(row)
+    for lab, get in (("height (m)", lambda r: r["size"]["height_m"]), ("DBH (m)", lambda r: r["size"]["dbh_m"]),
+                     ("live nodes", lambda r: r["size"]["live"])):
+        row = lab.ljust(w) + "        -"
+        for n in names:
+            vals = [get(r) for r in results[n]]
+            row += f"{np.mean(vals):>11.3g} +-{(max(vals) - min(vals)) / 2:<5.2g}"
+        lines.append(row)
+    lines.append("score (lower is closer)".ljust(w) + "        0" +
+                 "".join(f"{score(photo, results[n]):>11.3g}       " for n in names))
     text = "\n".join(lines)
     print(text)
     (out / "compare.txt").write_text(text)

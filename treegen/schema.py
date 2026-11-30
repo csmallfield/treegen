@@ -263,6 +263,11 @@ SCHEMA: list[Param] = [
     P("radii", "ring_area", 0.0, lo=0, hi=1e-4, unit="m^2",
       doc="Bud model: wood area added per tip-year carried (Pressler's law), on top of the shoot's "
           "own tip_radius; 0 keeps the pipe model and its exponent"),
+    P("radii", "buckling_safety", 0.0, lo=0, hi=10,
+      doc="Bud model with ring_area: the stem is at least as thick as a column that stands "
+          "under its own weight with this safety factor over Greenhill's buckling height "
+          "(elastic similarity, McMahon 1973), so a young tree with few tips is not too slender. "
+          "0 = off"),
     P("radii", "tip_radius", 0.01, lo=0.0005, hi=0.1, unit="m", doc="Radius of every terminal node"),
     P("radii", "trunk_flare", {"amount": 0.4, "height": 0.08}, "dict",
       doc="Base flare: amount (x radius) over height (fraction of tree height)"),
