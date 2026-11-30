@@ -2612,3 +2612,53 @@ Still open:
 - **Limb ends are too steep** (median 52 degrees against 96), and the low limbs
   leave the trunk too steeply (51 against 82).
 - **Limbs are too thick against the trunk** (0.27 against 0.17).
+
+## 50. Birch: short low limbs instead of a bare lower trunk (2026-11-30)
+
+Section 49 left the lowest limb at 0.28 h. The photo has short limbs lower down:
+0.04 and 0.09 h long at 0.12 and 0.17 h, and one 0.18 h long at 0.20 h.
+
+### Why section 49 left no low limbs
+
+They were not shed. On seed 42 all eight limbs below 6 m are alive at 90 years, but
+each stalled within a few seasons of starting, at 2 to 24 internodes. That is too
+small and thin to draw. Weak limbs gather little light, so they get little resource
+and stay small. Vigour behaves like a switch: a limb with vigour 0.6 grew 8
+internodes in 80 years, while one with 0.8 grew 71.
+
+### Tried
+
+`axis_juvenile_floor` (new, default 0): the vigour a limb on a newly started trunk
+has, rising to 1 at `axis_juvenile_years`. At 0.3 and 0.5 the low limbs still
+stalled. The lowest drawn limb only moved down to about 0.2 h, and some long ones
+returned (up to 0.29 h). It is kept as an option, unused.
+
+### Adopted: short-lived limbs on a young trunk
+
+`axis_juvenile_effect` (new): "vigour" (as in section 49) or "span". With "span" a
+young trunk's limbs keep full vigour but grow for fewer years: the limb's
+`axis_branch_years` and `axis_twig_years` are scaled by the trunk's age at the time
+over `axis_juvenile_years`. They grow and thicken for a few seasons, as real limbs
+do, then stop. This is the same sequential differentiation, read as short-lived
+early laterals rather than weak ones.
+
+The birch takes "span" with 25 years. Five seeds at 90 years, open field:
+
+| measure | photo | section 49 | span, 15 y | span, 25 y (adopted) | span, 25 y, break 0.45 |
+|---|---|---|---|---|---|
+| major limbs | 16 | 24.8 | 29.6 | 26.2 | 27.0 |
+| lowest major limb (h) | 0.12 | 0.28 | 0.20 | 0.26 | 0.25 |
+| longest limb below 0.15 h (h) | 0.09 | 0 | 0.05 | 0.09 | 0.07 |
+| crown width at 0.3 / 0.5 / 0.7 / 0.9 h (h) | 0.30 / 0.29 / 0.28 / 0.19 | 0.28 / 0.29 / 0.25 / 0.17 | 0.28 / 0.32 / 0.29 / 0.19 | 0.24 / 0.31 / 0.31 / 0.18 | 0.23 / 0.31 / 0.29 / 0.19 |
+| limb kinks over 15 deg (share) | 0.40 | 0.39 | 0.46 | 0.45 | 0.41 |
+| score | 0 | 0.45 | 0.48 | 0.47 | 0.46 |
+
+The lowest major limb counts only limbs 0.05 h or longer. The short low limbs
+measure 0.07 to 0.12 h long between 0.08 and 0.17 h, in four or five seeds. At 15
+years one seed grows long low limbs again.
+
+Still open:
+- **The low limbs are bushier than the photo's,** tufts of hanging twigs rather
+  than bare stubs. The photo's lowest two look dead.
+- **Limb ends are too steep,** and the low limbs leave the trunk too steeply.
+- **Limbs are too thick against the trunk.**

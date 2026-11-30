@@ -483,3 +483,17 @@ def test_axis_juvenile_years_weakens_low_limbs(bud_oak):
         low = i[(cat[i] > 0) & (pos[i, 1] < 0.3 * pos[:, 1].max())]
         return float(np.linalg.norm(pos[low] - pos[par[low]], axis=1).sum())
     assert low_limb_length(15.0) < 0.7 * low_limb_length(0.0)
+
+
+def test_axis_juvenile_span_keeps_low_limbs_short(bud_oak):
+    def low_limbs(**kw):
+        p = plain(calib11(bud_oak), **AXES, axis_branch_years=6, axis_twig_years=6, **kw)
+        t = _cat_tree(p, age=20)
+        pos, par, cat = t["pos"], t["par"], t["cat"]
+        i = np.arange(1, len(cat))
+        low = i[(cat[i] > 0) & (pos[i, 1] < 0.3 * pos[:, 1].max())]
+        return len(low), float(np.linalg.norm(pos[low] - pos[par[low]], axis=1).sum())
+    n0, len0 = low_limbs()
+    n_s, len_s = low_limbs(axis_juvenile_years=30.0, axis_juvenile_effect="span")
+    assert n_s > 0                               # the low limbs are still there
+    assert len_s < 0.7 * len0                    # but shorter

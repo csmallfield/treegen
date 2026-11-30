@@ -144,6 +144,11 @@ SCHEMA: list[Param] = [
       doc="A limb's vigour scales with the age of the trunk that bears it, up to full vigour at "
           "this age: a young tree's limbs are weak and stay short (sequential differentiation, "
           "Barthelemy and Caraglio 2007). 0 = every limb starts at full vigour"),
+    P("buds", "axis_juvenile_floor", 0.0, lo=0, hi=1,
+      doc="The vigour a limb on a newly started trunk has, rising to 1 at axis_juvenile_years"),
+    P("buds", "axis_juvenile_effect", "vigour", "str", choices=("vigour", "span"),
+      doc="How a young trunk's limbs differ: vigour = weaker sinks; span = full vigour but "
+          "fewer growing years (axis_branch_years and axis_twig_years scaled the same way)"),
     P("buds", "axis_light_growth", False, "bool",
       doc="With axis categories: a branch or twig shoot's most internodes a season scale with its "
           "tip's light (0-1), as in light-driven shoot growth (LIGNUM), so lit limbs outgrow shaded "

@@ -45,8 +45,8 @@ axis_height_limit = [1, 0.5, 1]  # max_height slows the leader fully but limbs h
 axis_upright_trunk = true        # the trunk's reaction wood holds it upright (thin wood would sag)
 axis_light_growth = true         # a limb's shoots grow with its tip's light: lit limbs run long
 axis_branch_break = 0.5          # half the trunk nodes get a lateral bud: about 25 major limbs
-axis_juvenile_years = 15         # limbs a trunk under 15 grows are weak (sequential differentiation):
-                                 # no long low limbs, the clear lower trunk of the photo
+axis_juvenile_years = 25         # limbs a trunk under 25 grows are short-lived (sequential differentiation):
+axis_juvenile_effect = "span"    # they grow years x age/25 at full vigour, and stay short low stubs
 shed_measure = "exposure"   # birch: shed by the mean light of a branch's leaves (section 38)
 shed_threshold = 0.3        # birch: flat, no age ramp (section 36)
 max_height = 28.0           # m; birch: shoots shorten toward it, so height follows

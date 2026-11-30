@@ -677,6 +677,8 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
     twig_years = int(B["axis_twig_years"])
     vig_spread = B["axis_vigour_spread"]
     juvenile = float(B["axis_juvenile_years"])
+    juv_floor = float(B["axis_juvenile_floor"])
+    juv_span = B["axis_juvenile_effect"] == "span"
     light_growth = bool(B["axis_light_growth"])
     wander = math.radians(B["shoot_wander"])
     kink = math.radians(B["shoot_kink"])
@@ -720,6 +722,7 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
         "cat": (np.int8, (), 0),                                    # axis category: 0 trunk, 1 branch, 2 twig
         "axis_birth": (np.float32, (), 0.0),                        # season this node's axis began
         "vigour": (np.float64, (), 1.0),                            # its axis's drawn vigour (axis_vigour_spread)
+        "span": (np.float64, (), 1.0),                              # its axis's growing years, x the category's
         "moment": (np.float64, (), 0.0),                            # last season's bending moment, N m
     })
     archive: list = []                                              # shed wood, see _archive_shed
@@ -848,7 +851,7 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
             bcat = np.minimum(nodes.cat[:N][bnode] + (~buds.terminal[:M]), 2)
             old_tip = np.zeros(M, bool)
             if branch_years > 0:                  # an old branch's own tip grows on as a twig
-                old_tip = buds.terminal[:M] & (nodes.cat[:N][bnode] == 1) &                     (year - nodes.axis_birth[:N][bnode] >= branch_years)
+                old_tip = buds.terminal[:M] & (nodes.cat[:N][bnode] == 1) &                     (year - nodes.axis_birth[:N][bnode] >= branch_years * nodes.span[:N][bnode])
                 bcat = np.where(old_tip, 2, bcat)
             w_node = w_node * sink[nodes.cat[:N]] * nodes.vigour[:N]
             w_bud = w_bud * sink[bcat] * np.where(buds.terminal[:M], nodes.vigour[:N][bnode], 1.0)
@@ -858,7 +861,8 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
                 c_ax = nodes.cat[:N][bnode]
                 done = buds.terminal[:M] & np.where(
                     c_ax == 2, age_ax >= twig_years,
-                    (c_ax == 1) & (branch_years > 0) & (age_ax >= branch_years + twig_years))
+                    (c_ax == 1) & (branch_years > 0) &
+                    (age_ax >= (branch_years + twig_years) * nodes.span[:N][bnode]))
                 w_bud = np.where(done, 0.0, w_bud)
         # most internodes each bud can grow this season (its demand)
         cap = cap_cat[bcat] if axes else np.full(M, max_shoot)
@@ -987,13 +991,19 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
                 nodes.axis_birth[s] = np.where(starts_axis, year, nodes.axis_birth[p])
                 if vig_spread > 0 or juvenile > 0:
                     drawn = np.ones(len(act))
+                    ramp = np.ones(len(act))
                     if vig_spread > 0:            # each new axis draws its vigour (AMAP's stochastic fates)
                         u = np.clip(hash01(uids, seed, 37), 1e-6, 1 - 1e-6)
                         z = math.sqrt(2.0) * _erfinv(2.0 * u - 1.0)
                         drawn = np.exp(vig_spread * z - 0.5 * vig_spread ** 2)
                     if juvenile > 0:              # a young trunk bears weak limbs (sequential
                         trunk_age = np.maximum(year - nodes.axis_birth[p], 1.0)   # differentiation)
-                        drawn = drawn * np.where(cat_s == 1, np.minimum(trunk_age / juvenile, 1.0), 1.0)
+                        ramp = np.where(cat_s == 1, juv_floor + (1.0 - juv_floor) *
+                                        np.minimum(trunk_age / juvenile, 1.0), 1.0)
+                        if not juv_span:          # weak limbs
+                            drawn = drawn * ramp
+                    if juv_span:                  # or short-lived ones: fewer growing years
+                        nodes.span[s] = np.where(starts_axis, ramp, nodes.span[p])
                     nodes.vigour[s] = np.where(starts_axis & (cat_s > 0), drawn,
                                                np.where(starts_axis, 1.0, nodes.vigour[p]))
             nodes.pos[s] = nodes.pos[p] + d * length[act, None]
