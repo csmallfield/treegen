@@ -2773,3 +2773,8 @@ photo's 0.14 h. So the adopted oak was kept and only the low trunk was worked on
   clear trunk: 6 years puts the lowest limb at 0.13 h, 10 years with floor 0.5 at
   0.21 h. The crown is narrower than the adopted oak's (0.42 to 0.50 h at mid
   height against 0.60; photo 0.72), since the young tree loses leaf area.
+
+Adopted in species/quercus_buds.toml: `axis_juvenile_years = 6`, `axis_juvenile_effect =
+"life"`. At 200 years the trunk stays clear, and the low limbs that lay along the ground
+in the old oak's 200-year crowns are gone. At 80 years the crown is narrower than
+before, and seed 17 is thin and leans to one side.

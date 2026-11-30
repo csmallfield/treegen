@@ -14,7 +14,8 @@ model = "buds"
 # calib19 rank 3 (docs/BUD_BACKEND_DESIGN.md sections 25-27): calib14 rank 0 with steering on
 # and its shape settings recalibrated, then branching_angle opened to 45 for a fuller 80-year crown,
 # and acrotony on (one lateral bud per shoot, section 29) for a clearer trunk; then an opaque
-# ground and shedding that ramps with age (section 31) for a narrower 200-year crown
+# ground and shedding that ramps with age (section 31) for a narrower 200-year crown; then
+# temporary branches (section 52) for a clear trunk below the first big forks
 light_model = "shadow"      # the paper's shadow propagation
 shadow_sky = "overcast"     # cast from 13 sky directions, CIE standard overcast sky
 ground = "opaque"           # section 31: no light below the ground
@@ -35,6 +36,8 @@ respiration = 0.0176        # maintenance upkeep per metre of sapwood path
 wood_set = 0.1951           # growth-time droop
 reaction_wood = 0.3592      # per metre: limbs pull back toward the way they grew
 bud_life = 5                # years before an unbroken lateral bud goes latent
+axis_juvenile_years = 6     # temporary branches (section 52): a limb the stem grew before it was 6
+axis_juvenile_effect = "life"   # lives as many years as the stem was old, then is shed: a clear trunk
 lateral_buds = 1            # acrotony: one lateral bud per season's shoot, at its end
 branching_angle = 45.0       # calib19 rank 3 had 37.7; 45 fills and rounds the 80-year crown
 phyllotaxis = 137.5
