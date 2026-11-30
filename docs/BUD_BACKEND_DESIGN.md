@@ -2743,3 +2743,11 @@ The closest trial, at 80 years, uses these settings:
 The trial gives every seed a clear trunk and its own limbs, but the crown is a narrow
 V. Its limbs leave the trunk at about 28 degrees against the photo's 68 to 85, and
 end nearly vertical. That is the next goal: limbs that leave wide and spread.
+
+The right stem's own big limbs were then drawn too, as `sublimbs` in the limbs file
+(each names the limb it leaves; drawn green). They are measured apart, so the trunk
+limbs stay comparable with the model's limbs off the trunk. Four of them, all leaving
+the right stem at 0.52 to 0.59 h: three reach out right (length 0.39 to 0.47 h, reach
+about 0.4 h, leaving at 52 to 58 degrees from vertical) and one climbs the middle of
+the crown (C565up). They carry much of the crown's right half, so a model oak needs
+limbs that fork into big limbs of their own, not only limbs off one trunk.

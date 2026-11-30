@@ -504,6 +504,16 @@ def trace_limbs(im, spec, H, base_row, pale):
             wt = float(np.percentile(widths[near, 1], 10)) if near.any() else base_w
             rec["width_rel_trunk"] = round(wl / wt, 3)
         limbs[name] = rec
+    # limbs leaving a drawn limb (an oak's codominant stem): drawn and measured apart,
+    # so the trunk-limb measures stay comparable with the model's limbs off the trunk
+    subs = {}
+    for name, s in spec.get("sublimbs", {}).items():
+        p = snap_path(im, s["points"])
+        paths["sub:" + name] = p
+        rec = line_measures(p, H, base_row, trunk_x)
+        rec["from"] = s["from"]
+        rec["side"] = "right" if p[-1, 0] > trunk_x else "left"
+        subs[name] = rec
     tl = line_measures(trunk, H, base_row, trunk_x)
     L = [r["length"] for r in limbs.values()]
     out = {
@@ -530,6 +540,13 @@ def trace_limbs(im, spec, H, base_row, pale):
         **_split_angles(list(limbs.values())),
         "limbs": limbs,
     }
+    if subs:
+        out["sublimb_count"] = len(subs)
+        out["sublimb_length_q"] = _q([r["length"] for r in subs.values()])
+        out["sublimb_reach_q"] = _q([r["max_reach"] for r in subs.values()])
+        out["sublimb_start_angle_q"] = _q([r["start_angle"] for r in subs.values()])
+        out["sublimb_end_angle_q"] = _q([r["end_angle"] for r in subs.values()])
+        out["sublimbs"] = subs
     return out, paths
 
 
@@ -554,10 +571,11 @@ def draw_limbs(im, paths, path):
     img = Image.fromarray((255 - (255 - rgb) * 0.45).astype(np.uint8))
     d = ImageDraw.Draw(img)
     for name, p in paths.items():
-        col = RANK_COLOURS[0] if name == "trunk" else RANK_COLOURS[1]
+        sub = name.startswith("sub:")
+        col = RANK_COLOURS[0] if name == "trunk" else RANK_COLOURS[2] if sub else RANK_COLOURS[1]
         d.line([tuple(q) for q in p], fill=col, width=3)
         if name != "trunk":
-            d.text((p[-1, 0] + 3, p[-1, 1] - 5), name, fill=(0, 0, 0))
+            d.text((p[-1, 0] + 3, p[-1, 1] - 5), name[4:] if sub else name, fill=(0, 0, 0))
     img.save(path)
 
 

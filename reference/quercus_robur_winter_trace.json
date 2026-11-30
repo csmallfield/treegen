@@ -700,6 +700,117 @@
     "side": "left",
     "width_rel_trunk": 0.079
    }
+  },
+  "sublimb_count": 4,
+  "sublimb_length_q": [
+   0.421,
+   0.443,
+   0.458
+  ],
+  "sublimb_reach_q": [
+   0.312,
+   0.389,
+   0.395
+  ],
+  "sublimb_start_angle_q": [
+   41.675,
+   54.05,
+   56.65
+  ],
+  "sublimb_end_angle_q": [
+   42.6,
+   65.7,
+   83.2
+  ],
+  "sublimbs": {
+   "R640arch": {
+    "kink_med": 20.6,
+    "kink_p90": 40.7,
+    "kink_share": 0.643,
+    "turn_up": 6.2,
+    "turn_down": 68.4,
+    "peak_at": 0.36,
+    "drop_after_peak": 0.07,
+    "origin_height": 0.517,
+    "length": 0.432,
+    "chord": 0.333,
+    "reach": 0.389,
+    "max_reach": 0.389,
+    "rise": 0.056,
+    "tip_rise": -0.014,
+    "start_angle": 51.8,
+    "end_angle": 109.0,
+    "tortuosity": 1.298,
+    "turn_per_0.02H": 21.7,
+    "from": "R850stem",
+    "side": "right"
+   },
+   "R545out": {
+    "kink_med": 13.2,
+    "kink_p90": 46.2,
+    "kink_share": 0.459,
+    "turn_up": 7.4,
+    "turn_down": 40.3,
+    "peak_at": 1.0,
+    "drop_after_peak": 0.0,
+    "origin_height": 0.593,
+    "length": 0.387,
+    "chord": 0.333,
+    "reach": 0.389,
+    "max_reach": 0.389,
+    "rise": 0.108,
+    "tip_rise": 0.108,
+    "start_angle": 56.3,
+    "end_angle": 56.8,
+    "tortuosity": 1.163,
+    "turn_per_0.02H": 15.6,
+    "from": "R850stem",
+    "side": "right"
+   },
+   "R630far": {
+    "kink_med": 13.5,
+    "kink_p90": 51.4,
+    "kink_share": 0.457,
+    "turn_up": 69.0,
+    "turn_down": 57.8,
+    "peak_at": 0.98,
+    "drop_after_peak": 0.005,
+    "origin_height": 0.525,
+    "length": 0.472,
+    "chord": 0.389,
+    "reach": 0.413,
+    "max_reach": 0.413,
+    "rise": 0.169,
+    "tip_rise": 0.164,
+    "start_angle": 57.7,
+    "end_angle": 74.6,
+    "tortuosity": 1.213,
+    "turn_per_0.02H": 13.9,
+    "from": "R850stem",
+    "side": "right"
+   },
+   "C565up": {
+    "kink_med": 21.4,
+    "kink_p90": 51.2,
+    "kink_share": 0.614,
+    "turn_up": 35.3,
+    "turn_down": 28.6,
+    "peak_at": 1.0,
+    "drop_after_peak": 0.0,
+    "origin_height": 0.533,
+    "length": 0.453,
+    "chord": 0.369,
+    "reach": 0.076,
+    "max_reach": 0.081,
+    "rise": 0.369,
+    "tip_rise": 0.369,
+    "start_angle": 11.3,
+    "end_angle": 0.0,
+    "tortuosity": 1.228,
+    "turn_per_0.02H": 21.5,
+    "from": "R850stem",
+    "side": "right"
+   }
   }
  }
 }

@@ -1,5 +1,5 @@
 {
- "note": "Hand-placed waypoints on reference/quercus_robur_winter_clean.png (the winter photo with its sky made white and the background and ground blanked, scaled 2.8x; pixels, x right, y down). Each line is snapped to the darkest path between its waypoints by scripts/branch_trace.py --limbs. The first waypoint of a limb is where it leaves the trunk. The trunk follows the central stem to the top. Only limbs leaving the trunk are drawn, as the model's are measured; the right stem's own limbs are not. trunk_snap: the trunk is snapped to its darkest path like the limbs.",
+ "note": "Hand-placed waypoints on reference/quercus_robur_winter_clean.png (the winter photo with its sky made white and the background and ground blanked, scaled 2.8x; pixels, x right, y down). Each line is snapped to the darkest path between its waypoints by scripts/branch_trace.py --limbs. The first waypoint of a limb is where it leaves the trunk. The trunk follows the central stem to the top. Only limbs leaving the trunk are drawn, as the model's are measured; the right stem's own big limbs are drawn apart as sublimbs (with the limb they leave), measured on their own. trunk_snap: the trunk is snapped to its darkest path like the limbs.",
  "trunk": [
   [
    515,
@@ -504,5 +504,211 @@
    ]
   ]
  },
- "trunk_snap": true
+ "trunk_snap": true,
+ "sublimbs": {
+  "R640arch": {
+   "from": "R850stem",
+   "points": [
+    [
+     585,
+     640
+    ],
+    [
+     620,
+     605
+    ],
+    [
+     653,
+     587
+    ],
+    [
+     700,
+     573
+    ],
+    [
+     737,
+     570
+    ],
+    [
+     773,
+     580
+    ],
+    [
+     803,
+     600
+    ],
+    [
+     840,
+     606
+    ],
+    [
+     880,
+     622
+    ],
+    [
+     910,
+     636
+    ],
+    [
+     937,
+     643
+    ],
+    [
+     970,
+     650
+    ],
+    [
+     1000,
+     657
+    ]
+   ]
+  },
+  "R545out": {
+   "from": "R850stem",
+   "points": [
+    [
+     607,
+     545
+    ],
+    [
+     640,
+     520
+    ],
+    [
+     680,
+     500
+    ],
+    [
+     720,
+     490
+    ],
+    [
+     760,
+     483
+    ],
+    [
+     800,
+     470
+    ],
+    [
+     850,
+     455
+    ],
+    [
+     900,
+     440
+    ],
+    [
+     950,
+     425
+    ],
+    [
+     1000,
+     410
+    ]
+   ]
+  },
+  "R630far": {
+   "from": "R850stem",
+   "points": [
+    [
+     590,
+     630
+    ],
+    [
+     640,
+     607
+    ],
+    [
+     680,
+     580
+    ],
+    [
+     710,
+     563
+    ],
+    [
+     760,
+     548
+    ],
+    [
+     800,
+     542
+    ],
+    [
+     835,
+     540
+    ],
+    [
+     855,
+     515
+    ],
+    [
+     880,
+     492
+    ],
+    [
+     920,
+     483
+    ],
+    [
+     960,
+     470
+    ],
+    [
+     1000,
+     445
+    ],
+    [
+     1030,
+     425
+    ]
+   ]
+  },
+  "C565up": {
+   "from": "R850stem",
+   "points": [
+    [
+     585,
+     620
+    ],
+    [
+     568,
+     560
+    ],
+    [
+     565,
+     500
+    ],
+    [
+     572,
+     450
+    ],
+    [
+     575,
+     420
+    ],
+    [
+     580,
+     370
+    ],
+    [
+     590,
+     310
+    ],
+    [
+     600,
+     260
+    ],
+    [
+     605,
+     200
+    ],
+    [
+     610,
+     160
+    ]
+   ]
+  }
+ }
 }
