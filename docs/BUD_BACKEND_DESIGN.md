@@ -2519,3 +2519,42 @@ rounded, with climbing limbs. The crown widths improved most. The losses:
   and down, most of all on the lower limbs.
 - **More limbs.**
 - **The low crown is narrower** (0.23 against 0.30 h at 0.3 h).
+
+## 48. Birch: fewer, wider low limbs (2026-11-30)
+
+Section 47 left 26 major limbs (photo 16) and a low crown 0.23 h wide at 0.3 h
+(photo 0.30).
+
+### Tried
+
+- **More light steering** (`light_weight` 0.25 and 0.4): limbs turned steeper, not
+  wider. In the open field the light comes from above.
+- **Reaction wood toward a sinking set point.** This was a trial option: reaction
+  wood pulled each limb's wood toward the limb's set point at its present age, not
+  the way it grew (Digby and Firn's changing set point, applied to old wood as well
+  as new shoots). It did level the old low limbs: they left the trunk at 73 to 86
+  degrees against the photo's 82. But only strong reaction (2 to 3 per metre) could
+  turn their thick bases, and that straightened every limb into a stiff rod in
+  regular tiers. The crown also narrowed. Removed.
+
+### Adopted
+
+`axis_branch_break` 0.45 to 0.3: 30% of trunk nodes get a lateral bud. Fewer limbs
+share the crown, and each grows longer and wider.
+
+| measure | photo | section 47 | now |
+|---|---|---|---|
+| major limbs | 16 | 26 | 15 |
+| crown width at 0.3 / 0.5 / 0.7 / 0.9 h (h) | 0.30 / 0.29 / 0.28 / 0.19 | 0.23 / 0.25 / 0.27 / 0.16 | 0.30 / 0.26 / 0.22 / 0.16 |
+| lower / upper limbs' start angle (deg) | 82 / 50 | 51 / 50 | 49 / 46 |
+| limb width / trunk width | 0.17 | 0.27 | 0.30 |
+| limb kinks over 15 deg (share) | 0.40 | 0.41 | 0.35 |
+| score | 0 | 0.46 | 0.49 |
+
+The score is a little worse. The limb count and the low crown improved. The losses:
+- **The crown at 0.7 h is narrower again,** since there are fewer upper limbs too.
+- **Each limb is thicker against the trunk.**
+- **Limbs show slightly fewer kinks.**
+
+By eye, the crown reads more like the photo, with fewer and longer limbs. The old
+low limbs still leave the trunk at 49 degrees against the photo's near-level 82.
