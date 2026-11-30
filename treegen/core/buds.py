@@ -676,6 +676,7 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
     branch_years = int(B["axis_branch_years"])
     twig_years = int(B["axis_twig_years"])
     vig_spread = B["axis_vigour_spread"]
+    juvenile = float(B["axis_juvenile_years"])
     light_growth = bool(B["axis_light_growth"])
     wander = math.radians(B["shoot_wander"])
     kink = math.radians(B["shoot_kink"])
@@ -984,10 +985,15 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
             if axes:
                 nodes.cat[s] = cat_s
                 nodes.axis_birth[s] = np.where(starts_axis, year, nodes.axis_birth[p])
-                if vig_spread > 0:                # each new axis draws its vigour (AMAP's stochastic fates)
-                    u = np.clip(hash01(uids, seed, 37), 1e-6, 1 - 1e-6)
-                    z = math.sqrt(2.0) * _erfinv(2.0 * u - 1.0)
-                    drawn = np.exp(vig_spread * z - 0.5 * vig_spread ** 2)
+                if vig_spread > 0 or juvenile > 0:
+                    drawn = np.ones(len(act))
+                    if vig_spread > 0:            # each new axis draws its vigour (AMAP's stochastic fates)
+                        u = np.clip(hash01(uids, seed, 37), 1e-6, 1 - 1e-6)
+                        z = math.sqrt(2.0) * _erfinv(2.0 * u - 1.0)
+                        drawn = np.exp(vig_spread * z - 0.5 * vig_spread ** 2)
+                    if juvenile > 0:              # a young trunk bears weak limbs (sequential
+                        trunk_age = np.maximum(year - nodes.axis_birth[p], 1.0)   # differentiation)
+                        drawn = drawn * np.where(cat_s == 1, np.minimum(trunk_age / juvenile, 1.0), 1.0)
                     nodes.vigour[s] = np.where(starts_axis & (cat_s > 0), drawn,
                                                np.where(starts_axis, 1.0, nodes.vigour[p]))
             nodes.pos[s] = nodes.pos[p] + d * length[act, None]

@@ -2558,3 +2558,57 @@ The score is a little worse. The limb count and the low crown improved. The loss
 
 By eye, the crown reads more like the photo, with fewer and longer limbs. The old
 low limbs still leave the trunk at 49 degrees against the photo's near-level 82.
+
+## 49. Birch: no long limbs low on the trunk (2026-11-30)
+
+By eye, section 48's 15 limbs were a step back: the 26-limb crown of section 47 was
+better. What looked wrong there were the few very long limbs from low on the trunk,
+which hang toward the ground. Section 48 is undone (`axis_branch_break` back up), and
+those limbs are dealt with directly.
+
+### What the long low limbs are
+
+`branch_compare.py` now keeps every drawn limb's start height and length, and
+reports the longest limb leaving the trunk below 0.15 h. With section 47's settings,
+four of five seeds have a limb from below 0.2 h that is 0.17 to 0.30 h long. The
+photo's limbs that low are 0.04 to 0.09 long. Its longest limbs start at 0.26 to
+0.5 h.
+
+All of them started before the tree was about 9 years old, under about 4.6 m.
+Shedding cannot remove them. Per leaf they are better lit than the mid crown (about
+0.95 against 0.7, seed 5 at 60 and 90 years), since in the open field they see the
+side sky. This is why section 38's stricter shedding barely thinned the limbs.
+
+### Adopted: weak limbs on a young trunk
+
+`axis_juvenile_years` (new, default 0 = off): a new limb's vigour, which multiplies
+its sink strength, is the trunk's age over this, up to 1. The limbs a young trunk
+makes are weak, and a tree's laterals gain vigour as it ages. This is sequential
+differentiation in the AMAP architectural models (Barthelemy and Caraglio 2007).
+The weak early limbs draw little, stay short and are shed in time. It multiplies
+`axis_vigour_spread`'s drawn vigour when both are on.
+
+The birch takes 15 years, with `axis_branch_break` 0.5 to keep the limb count.
+Five seeds at 90 years, open field:
+
+| measure | photo | section 47 | 10 y | 15 y | 20 y | 15 y, break 0.5 (adopted) |
+|---|---|---|---|---|---|---|
+| major limbs | 16 | 26.4 | 24.8 | 22.2 | 17.4 | 24.8 |
+| lowest major limb (h) | 0.12 | 0.12 | 0.22 | 0.28 | 0.39 | 0.28 |
+| longest limb below 0.15 h (h) | 0.09 | 0.14 | 0.04 | 0 | 0 | 0 |
+| crown width at 0.3 / 0.5 / 0.7 / 0.9 h (h) | 0.30 / 0.29 / 0.28 / 0.19 | 0.23 / 0.25 / 0.27 / 0.16 | 0.31 / 0.32 / 0.20 / 0.16 | 0.23 / 0.32 / 0.30 / 0.19 | 0.19 / 0.19 / 0.18 / 0.18 | 0.28 / 0.29 / 0.25 / 0.17 |
+| limb kinks over 15 deg (share) | 0.40 | 0.39 | 0.42 | 0.40 | 0.40 | 0.39 |
+| score | 0 | 0.46 | 0.50 | 0.46 | 0.68 | 0.45 |
+
+At 10 years some long, sparse limbs remain near 0.2 h. At 20 the lower half of the
+crown is bare. `axis_branch_break` 0.55 (28 limbs) gave a fuller crown, but fewer
+kinks (0.35).
+
+Still open:
+- **The clear lower trunk is now too high:** the lowest limb starts at 0.28 h against
+  the photo's 0.12. The photo's lowest limbs are short stubs, and the model sheds
+  its weak ones outright.
+- **A few thin, sparse limbs** remain around 0.25 h on some seeds.
+- **Limb ends are too steep** (median 52 degrees against 96), and the low limbs
+  leave the trunk too steeply (51 against 82).
+- **Limbs are too thick against the trunk** (0.27 against 0.17).

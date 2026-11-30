@@ -124,6 +124,7 @@ def measure_tree(sk, H_px, W_px, out_png=None, label="", n_limbs=None):
     H = res["height_px"]
     stem, limbs, path = model_limbs(sk, mpp, base_row, trunk_x, H, im=im)
     n_all = len(limbs)
+    every = [{k: l[k] for k in ("origin_height", "length", "max_reach")} for l in limbs]
     if n_limbs:                                  # the photo's limbs were drawn: the most visible,
         limbs = sorted(limbs, key=lambda l: -l["length"])[:n_limbs]   # so compare the longest
     r = sk.radius[path]
@@ -155,8 +156,15 @@ def measure_tree(sk, H_px, W_px, out_png=None, label="", n_limbs=None):
         "limb_drop_after_peak_q": _q([l["drop_after_peak"] for l in limbs]),
         "limb_width_rel_trunk_q": _q([l["width_rel_trunk"] for l in limbs if "width_rel_trunk" in l]),
         **_split_angles(limbs),
+        "limbs_all": every,
+        "low_limb_length_max": _low_max(every),
     }
     return res
+
+
+def _low_max(limbs, below=0.15):
+    """The longest limb leaving the trunk below 0.15 h (0 if none): the photo's low limbs are short."""
+    return round(max([l["length"] for l in limbs if l["origin_height"] < below] or [0.0]), 3)
 
 
 # the measures compared, as (label, getter); a getter returns a number or None
@@ -175,6 +183,7 @@ MEASURES = [
     ("trunk turning (deg per 0.02 h)", lambda r: _get(r, "drawn", "trunk", "turn_per_0.02H")),
     ("major limbs (count)", lambda r: _get(r, "drawn", "limb_count")),
     ("lowest major limb (h)", lambda r: (_get(r, "drawn", "limb_origin_heights") or [None])[0]),
+    ("longest limb below 0.15 h (h)", lambda r: _get(r, "drawn", "low_limb_length_max")),
     ("major limb length, median (h)", lambda r: _get(r, "drawn", "limb_length_q", 1)),
     ("major limb length, upper quartile (h)", lambda r: _get(r, "drawn", "limb_length_q", 2)),
     ("major limb reach, median (h)", lambda r: _get(r, "drawn", "limb_reach_q", 1)),

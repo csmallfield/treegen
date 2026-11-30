@@ -140,6 +140,10 @@ SCHEMA: list[Param] = [
       doc="Each new branch or twig axis draws a vigour multiplying its sink strength, lognormal "
           "with this sigma and mean 1 (stochastic bud fates, as in the AMAP models), so a few limbs "
           "lead and the rest stay minor. 0 = every axis of a category is equal"),
+    P("buds", "axis_juvenile_years", 0.0, lo=0, hi=200, unit="years",
+      doc="A limb's vigour scales with the age of the trunk that bears it, up to full vigour at "
+          "this age: a young tree's limbs are weak and stay short (sequential differentiation, "
+          "Barthelemy and Caraglio 2007). 0 = every limb starts at full vigour"),
     P("buds", "axis_light_growth", False, "bool",
       doc="With axis categories: a branch or twig shoot's most internodes a season scale with its "
           "tip's light (0-1), as in light-driven shoot growth (LIGNUM), so lit limbs outgrow shaded "

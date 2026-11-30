@@ -506,6 +506,7 @@ def trace_limbs(im, spec, H, base_row, pale):
                   "turn_per_0.02H": tl["turn_per_0.02H"]},
         "limb_count": len(limbs),
         "limb_origin_heights": sorted(r["origin_height"] for r in limbs.values()),
+        "low_limb_length_max": round(max([r["length"] for r in limbs.values() if r["origin_height"] < 0.15] or [0.0]), 3),
         "limb_length_q": _q(L),
         "limb_reach_q": _q([r["max_reach"] for r in limbs.values()]),
         "limb_start_angle_q": _q([r["start_angle"] for r in limbs.values()]),

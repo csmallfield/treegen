@@ -472,3 +472,14 @@ def test_axis_height_limit_spares_upper_limbs(bud_oak):
         up = i[(cat[i] > 0) & (pos[i, 1] > 0.5 * pos[:, 1].max())]
         return float(np.linalg.norm(pos[up] - pos[par[up]], axis=1).sum())
     assert upper_limb_length([1.0, 0.0, 0.0]) > 1.2 * upper_limb_length([1.0, 1.0, 1.0])
+
+
+def test_axis_juvenile_years_weakens_low_limbs(bud_oak):
+    def low_limb_length(juvenile):
+        p = plain(calib11(bud_oak), **AXES, axis_juvenile_years=juvenile)
+        t = _cat_tree(p, age=20)
+        pos, par, cat = t["pos"], t["par"], t["cat"]
+        i = np.arange(1, len(cat))
+        low = i[(cat[i] > 0) & (pos[i, 1] < 0.3 * pos[:, 1].max())]
+        return float(np.linalg.norm(pos[low] - pos[par[low]], axis=1).sum())
+    assert low_limb_length(15.0) < 0.7 * low_limb_length(0.0)
