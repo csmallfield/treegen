@@ -2111,3 +2111,83 @@ Still open, by eye:
 - **The open-field tree's low limbs sweep down to the ground.** That is plausible for
   an open-grown birch, but it is not the photo.
 - **The oak has not been tried with categories.**
+
+## 42. Long hanging twigs (2026-11-30)
+
+High-resolution renders at 90 years showed the twig layer of section 41 as bristles:
+twigs a few internodes long, sticking out from the limbs. The photo's birch hangs
+long, thin whips along each limb. Birch, cohort scene, seeds 42, 3, 17, 5 and 23
+unless noted.
+
+### Why the twigs were short
+
+`bud_sweep.py` and an `inspect` trace at 50, 70 and 89 years:
+- **Twig tips were starved.** Their median share was 0.3 internodes a season, so only
+  12% grew at all.
+- **Young limb tips were flooded:** 17 to 31 internodes' worth against a cap of 6. The
+  excess was lost, as the review of section 37 found.
+- **Stopped twigs still drew a share.** A twig past `axis_twig_years` cannot grow, but
+  Borchert-Honda sharing gave it resource anyway.
+
+Raising the twig cap alone made the crown wide (12.8-14 m against 8.2 m): twigs
+reached outward instead of hanging. A twig turns toward its 160-degree set point by
+only about 14 degrees an internode at `tropism` 0.25, so twigs branched into more
+twigs and spread for years before they turned down. A stronger twig sink only took
+resource from the limbs (zero-sum sharing): width fell to 4.4-4.9 m.
+
+### What was built
+
+All opt-in:
+- **A stopped twig tip takes no share** (always, with `axis_twig_years`). This is
+  accounting, not a setting. It changed the section 41 birch little: width at 90 years
+  8.2 to 8.7 m, the rest within a few percent.
+- **A set point beyond 150 degrees is kept:** the sinking set point (`axis_angle_rate`)
+  is capped at 150 degrees, which had pulled the twigs' 160 up to 150.
+- **`axis_tropism`:** tropism per category. Birch twigs at 1.5 turn at once to their set
+  point and hang, so a longer twig adds length downward, not width.
+- **`axis_old_max_shoot`:** an old limb's own tip grows at its own rate instead of the
+  twig's, so twigs can grow long while old limbs extend slowly.
+- **`axis_upright_trunk`:** the trunk does not sag under its crown (posture control: a
+  stem's reaction wood rights it, Moulia and Almeras). Without it, heavy hanging twigs
+  on one side bent a young stem over until its crown lay in the dark, and the tree died
+  (seed 3: height fell from 10 m at 27 years to 3.6 m while it was still growing).
+- **`axis_twig_break`:** the chance a twig node gets a lateral bud, for less branched
+  whips.
+- **`allocation = "demand"`:** Borchert-Honda sharing limited by demand. No sink takes
+  more than it can grow, and what a full sink leaves is shared again at its fork.
+
+### Results
+
+Demand sharing grows the longest sprays: curtains of whips 1-1.5 m long. But the
+resource it frees (about 60%, section 37) all becomes wood:
+- **Crown width:** 23-25 m at first.
+- **With less resource and slower old limbs:** 37,000-60,000 live nodes, a weeping mop
+  with few thick limbs that climb and then hook over like a candelabra. The photo has
+  many limbs along the trunk, with whips all along them.
+- **Twig sparsity backfires:** `axis_twig_break` raised the node count. Long unbranched
+  whips each keep growing.
+
+Not adopted. It needs its own recalibration.
+
+Ordinary sharing with hanging twigs keeps section 41's framework and hangs whips
+0.5-1 m long along the whole length of every limb. That is adopted:
+- `axis_tropism` [0.25, 0.25, 1.5]
+- `axis_max_shoot` [5, 6, 8]
+- `axis_old_max_shoot` 2, the old twig cap, so old limbs grow as before
+- `axis_upright_trunk` true
+- `tip_radius` 3.4 mm, restoring DBH
+
+| birch, 5 seeds | h90 (m) | DBH50 / DBH90 (m) | w90 (m) | lead90 | t25 / t50 at 90 y | clear trunk 90 (m) | live nodes 90 |
+|---|---|---|---|---|---|---|---|
+| section 41 settings, this code, cohort | 23.9 | 0.30 / 0.56 | 9.2 | 0.84 | 0.96 / 0.82 | 6.7 | about 18,000 |
+| now, cohort | 23.9 | 0.30 / 0.58 | 7.6 | 0.85 | 0.96 / 0.91 | 9.0 | 16,000-20,000 |
+| now, open field | 23.9 | 0.46 / 0.85 | 10.6 | 0.90 | 0.91 / 0.68 | 3.3 | 40,000-51,000 |
+| photo / targets | 20-27 | 0.40 / 0.55 | about 8.2 | 1 | about 1.0 / 0.75 | about 0.3 h | |
+
+Still open, by eye:
+- **Whips 0.5-1 m long:** the photo's look about 1-2 m and hairline thin. The render
+  draws a shoot no thinner than its line width, so twigs look heavier than they are.
+- **The open-field tree is dense:** about 45,000 live nodes, with whips hanging from its
+  low limbs. DBH 0.85 m is high.
+- **Crown openness is lower** (0.22 against 0.37): the hanging twigs fill the outline.
+- **Demand sharing** is the route to longer sprays if it can be recalibrated.

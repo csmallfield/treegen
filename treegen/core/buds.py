@@ -343,7 +343,7 @@ def _rotate_to(v, target, angle):
     return np.where(ok[:, None], rot, u) * ln
 
 
-def _sag(nodes, params, wood_set, reaction=0.0, ring_gain=None, max_step=0.15, added=False):
+def _sag(nodes, params, wood_set, reaction=0.0, ring_gain=None, max_step=0.15, added=False, upright=False):
     """One season of growth-time droop on the live wood, then reaction-wood correction.
 
     Each segment bends by wood_set times the elastic bend its bending moment would give
@@ -387,6 +387,8 @@ def _sag(nodes, params, wood_set, reaction=0.0, ring_gain=None, max_step=0.15, a
     else:
         theta = wood_set * M * G * lever / (GREEN_OAK_E * inertia) * seg
     theta[0] = 0.0
+    if upright:                                   # posture control: the trunk's reaction wood holds it
+        theta = np.where(nodes.cat[:N] == 0, 0.0, theta)            # upright (Moulia and Almeras)
     theta = np.where(live, np.minimum(theta, max_step), 0.0)
     acc = theta.copy()
     for lvl in levels[1:]:
@@ -459,6 +461,48 @@ def _erfinv(y):
               0.00943887047, 1.00167406, 2.83297682):
         ph = c + ph * wh
     return np.where(lo, pl, ph) * y
+
+
+def _share_by_demand(v0, par, levels, a_node, bnode, a_bud, dem, rounds=4):
+    """Borchert-Honda sharing limited by demand: each fork shares its resource among its
+    child nodes and buds by weight, but no sink takes more than it can use (a bud its
+    demand in internodes, a node the demand of everything above it); what a full sink
+    leaves is shared again among the others at that fork. Returns (v per node, v per bud)."""
+    N, M = len(par), len(bnode)
+    D = np.zeros(N)
+    np.add.at(D, bnode, dem)
+    for lvl in reversed(levels[1:]):
+        np.add.at(D, par[lvl], D[lvl])
+    level_of = np.empty(N, np.int64)
+    for k, lvl in enumerate(levels):
+        level_of[lvl] = k
+    order = np.argsort(level_of[bnode], kind="stable")
+    cut = np.searchsorted(level_of[bnode][order], np.arange(len(levels) + 1))
+    v, vb = np.zeros(N), np.zeros(M)
+    v[0] = min(v0, D[0])
+    for k, lvl in enumerate(levels):
+        kids = levels[k + 1] if k + 1 < len(levels) else lvl[:0]
+        bs = order[cut[k]:cut[k + 1]]
+        P = np.concatenate([par[kids], bnode[bs]])
+        if len(P) == 0:
+            continue
+        a = np.concatenate([a_node[kids], a_bud[bs]])
+        d = np.concatenate([D[kids], dem[bs]])
+        up, inv = np.unique(P, return_inverse=True)
+        rem = v[up].copy()
+        got = np.zeros(len(P))
+        for _ in range(rounds):
+            open_ = got < d - 1e-9
+            A = np.bincount(inv, np.where(open_, a, 0.0), len(up))
+            share = np.where(open_, rem[inv] * a / np.maximum(A[inv], 1e-12), 0.0)
+            take = np.minimum(share, d - got)
+            got += take
+            rem -= np.bincount(inv, take, len(up))
+            if rem.max(initial=0.0) < 1e-9:
+                break
+        v[kids] = got[:len(kids)]
+        vb[bs] = got[len(kids):]
+    return v, vb
 
 
 def _reiterate(nodes, N, levels, carried, live):
@@ -627,12 +671,17 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
         cap_cat = per_cat("axis_max_shoot", float(max_shoot)).astype(np.int64)
         ang_cat = np.radians(per_cat("axis_angle", B["lateral_angle"]))
         ang_cat[0] = 0.0 if not B["axis_angle"] else ang_cat[0]
+        eta_cat = per_cat("axis_tropism", B["tropism"])
     branch_years = int(B["axis_branch_years"])
     twig_years = int(B["axis_twig_years"])
     vig_spread = B["axis_vigour_spread"]
     light_growth = bool(B["axis_light_growth"])
     wander = math.radians(B["shoot_wander"])
     angle_rate = math.radians(B["axis_angle_rate"])
+    twig_break = float(B["axis_twig_break"])
+    by_demand = B["allocation"] == "demand"
+    upright = bool(B["axis_upright_trunk"])
+    old_shoot = int(B["axis_old_max_shoot"])
     acro_cat = np.array(B["axis_lateral_buds"] or [int(B["lateral_buds"])] * 3, np.int64)
     if len(acro_cat) != 3:
         raise ValueError("buds.axis_lateral_buds needs three values (trunk, branch, twig)")
@@ -689,7 +738,7 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
         if wood_set > 0 or reaction > 0:
             gain = np.zeros(nodes.n)
             gain[: len(carried)] = carried
-            _sag(nodes, params, wood_set, reaction, gain, added=droop_added)
+            _sag(nodes, params, wood_set, reaction, gain, added=droop_added, upright=upright)
         _archive_shed(nodes, buds, archive)
         if progress:
             progress(year / max(seasons, 1), f"year {year}: {nodes.n} nodes, {buds.n} buds")
@@ -793,47 +842,64 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
         w_bud = np.where(buds.terminal[:M], lam, 1.0 - lam)
         if axes:                                  # sink strength by category (GreenLab)
             bcat = np.minimum(nodes.cat[:N][bnode] + (~buds.terminal[:M]), 2)
+            old_tip = np.zeros(M, bool)
             if branch_years > 0:                  # an old branch's own tip grows on as a twig
                 old_tip = buds.terminal[:M] & (nodes.cat[:N][bnode] == 1) &                     (year - nodes.axis_birth[:N][bnode] >= branch_years)
                 bcat = np.where(old_tip, 2, bcat)
             w_node = w_node * sink[nodes.cat[:N]] * nodes.vigour[:N]
             w_bud = w_bud * sink[bcat] * np.where(buds.terminal[:M], nodes.vigour[:N][bnode], 1.0)
-        denom = np.zeros(N)
-        np.add.at(denom, par[1:], (w_node * Q)[1:])
-        np.add.at(denom, bnode, w_bud * qb)
-        denom = np.maximum(denom, 1e-12)
-        v = np.zeros(N)
-        v[0] = max(alpha * Q[0] * budget - upkeep, 0.0)
-        for lvl in levels[1:]:
-            p = par[lvl]
-            v[lvl] = v[p] * w_node[lvl] * Q[lvl] / denom[p]
-        vb = v[bnode] * w_bud * qb / denom[bnode]
+            done = np.zeros(M, bool)
+            if twig_years > 0:                    # determinate twigs: the tip stops and stays a spur,
+                age_ax = year - nodes.axis_birth[:N][bnode]          # which draws no resource
+                c_ax = nodes.cat[:N][bnode]
+                done = buds.terminal[:M] & np.where(
+                    c_ax == 2, age_ax >= twig_years,
+                    (c_ax == 1) & (branch_years > 0) & (age_ax >= branch_years + twig_years))
+                w_bud = np.where(done, 0.0, w_bud)
+        # most internodes each bud can grow this season (its demand)
+        cap = cap_cat[bcat] if axes else np.full(M, max_shoot)
+        if axes and old_shoot >= 0 and branch_years > 0:     # an old limb's tip extends slowly
+            cap = np.where(old_tip, old_shoot, cap)
+        if axes and twig_years > 0:               # a stopped twig tip grows no more
+            cap = np.where(done, 0, cap)
+        if axes and light_growth:                 # a limb's shoot grows with its tip's light (LIGNUM)
+            cap = np.where(bcat > 0, cap * np.clip(qb, 0.0, 1.0), cap)
+        # hydraulic limit: shoots grow less with height, so the leader follows
+        # h = H (1 - exp(-c t / H)) at most (Ryan and Yoder 1997)
+        h_f = np.clip(1.0 - pos[bnode, 1] / h_max, 0.0, 1.0) if axes and h_max > 0 else 1.0
+        v0 = max(alpha * Q[0] * budget - upkeep, 0.0)
+        if by_demand:                             # a sink takes no more than it can use; the rest
+            dem = np.where(buds.birth[:M] < year, cap * h_f, 0.0)     # goes to its neighbours
+            v, vb = _share_by_demand(v0, par, levels, w_node * Q, bnode, w_bud * qb, dem)
+        else:
+            denom = np.zeros(N)
+            np.add.at(denom, par[1:], (w_node * Q)[1:])
+            np.add.at(denom, bnode, w_bud * qb)
+            denom = np.maximum(denom, 1e-12)
+            v = np.zeros(N)
+            v[0] = v0
+            for lvl in levels[1:]:
+                p = par[lvl]
+                v[lvl] = v[p] * w_node[lvl] * Q[lvl] / denom[p]
+            vb = v[bnode] * w_bud * qb / denom[bnode]
         if inspect is not None:
             inspect({"year": year, "N": N, "nodes": nodes, "levels": levels, "light": Q, "resource": v,
                      "bud_node": bnode, "bud_resource": vb, "terminal": buds.terminal[:M], "lam": lam,
-                     "shed_threshold": shed_thr, "upkeep": upkeep})
+                     "shed_threshold": shed_thr, "upkeep": upkeep, "cap": cap})
 
         # ---- 4. bud fate: floor(v) internodes; prolepsis keeps this season's buds waiting -------
-        cap = cap_cat[bcat] if axes else np.full(M, max_shoot)
-        if axes and twig_years > 0:               # determinate twigs: the tip stops and stays a spur
-            age_ax = year - nodes.axis_birth[:N][bnode]
-            c_ax = nodes.cat[:N][bnode]
-            done = np.where(c_ax == 2, age_ax >= twig_years,
-                            (c_ax == 1) & (branch_years > 0) & (age_ax >= branch_years + twig_years))
-            cap = np.where(buds.terminal[:M] & done, 0, cap)
-        if axes and light_growth:                 # a limb's shoot grows with its tip's light (LIGNUM)
-            cap = np.where(bcat > 0, cap * np.clip(qb, 0.0, 1.0), cap)
-        grow = np.minimum(vb, cap)                # internodes' worth of shoot this season
-        if axes and h_max > 0:
-            # hydraulic limit: shoots grow less with height, so the leader follows
-            # h = H (1 - exp(-c t / H)) at most (Ryan and Yoder 1997). Fewer internodes, not
-            # shorter ones: an internode stays about one light cell long, as the shadows assume
-            grow = grow * np.clip(1.0 - pos[bnode, 1] / h_max, 0.0, 1.0)
-            # a fraction of an internode grows as a whole one that often (seeded), never as a
-            # short one: short internodes pile leaves into one light cell and darken it
+        if by_demand:
+            grow = np.minimum(vb, cap * h_f)      # vb is already within the demand
+        else:
+            grow = np.minimum(vb, cap) * h_f      # internodes' worth of shoot this season
+        if by_demand or (axes and h_max > 0):
+            # fewer internodes, not shorter ones: an internode stays about one light cell long,
+            # as the shadows assume. A fraction of an internode grows as a whole one that often
+            # (seeded), never as a short one: short internodes pile leaves into one cell and darken it
             whole = np.floor(grow)
             extra = hash01(nodes.uid[bnode] * 7919 + year, seed, 31) < grow - whole
-            count = np.where((vb >= 1) & (cap > 0), whole + extra, 0).astype(np.int64)
+            ok = (cap > 0) if by_demand else (vb >= 1) & (cap > 0)
+            count = np.where(ok, whole + extra, 0).astype(np.int64)
             grow = count.astype(np.float64)
         else:
             count = np.minimum(np.floor(vb).astype(np.int64), cap)
@@ -884,11 +950,12 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
                 ang_s = ang_cat[cat_s]
                 if angle_rate > 0:                # the set point sinks as the axis ages (Digby and Firn 1995)
                     age_s = np.where(starts_axis, 0.0, year - nodes.axis_birth[p])
-                    ang_s = np.where(cat_s > 0, np.minimum(ang_s + angle_rate * age_s, math.radians(150.0)), ang_s)
+                    ang_s = np.where(cat_s > 0, np.minimum(ang_s + angle_rate * age_s, np.maximum(math.radians(150.0), ang_s)), ang_s)
                 set_pt = _set_point_at(cur_dir[act], ang_s, nodes.phi[p])
             else:
                 set_pt = _set_point(cur_dir[act], on_stem, gsa, nodes.phi[p])
-            d = normalize(cur_dir[act] + xi * light[act] + eta * set_pt)
+            eta_s = eta_cat[cat_s][:, None] if axes else eta
+            d = normalize(cur_dir[act] + xi * light[act] + eta_s * set_pt)
             s = nodes.reserve(len(act))
             ids = np.arange(s.start, s.stop)
             uids = np.arange(next_uid, next_uid + len(act))
@@ -921,6 +988,8 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
                 budded = np.ones(len(act), bool) if acro == 0 else (count_g[act] - k <= acro)
             if axes and branch_break < 1.0:       # a trunk's lateral bud becomes a limb only so often
                 budded &= ~on_stem | (hash01(uids, seed, 41) < branch_break)
+            if axes and twig_break < 1.0:         # a twig's lateral bud forms only so often: long whips
+                budded &= (cat_s != 2) | (hash01(uids, seed, 53) < twig_break)
             if budded.any():
                 sb = buds.reserve(int(budded.sum()))
                 buds.node[sb] = ids[budded]

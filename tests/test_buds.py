@@ -358,3 +358,60 @@ def test_shoot_wander_bends_limbs_and_spares_the_trunk(bud_oak):
     a = grow_buds(p, Scene(), 3, 10)
     b = grow_buds(plain(calib11(bud_oak), **AXES), Scene(), 3, 10)
     assert not (len(a.pos) == len(b.pos) and np.allclose(a.pos, b.pos))
+
+
+def _cat_tree(p, seed=3, age=12):
+    got = {}
+
+    def look(s):
+        N, n = s["N"], s["nodes"]
+        got.update(pos=n.pos[:N].copy(), cat=n.cat[:N].copy(), par=n.parent[:N].copy(),
+                   main=n.main[:N].copy())
+    grow_buds(p, Scene(), seed, age, inspect=look)
+    return got
+
+
+def test_twig_tropism_makes_twigs_hang(bud_oak):
+    def twig_aim(eta):
+        t = _cat_tree(plain(calib11(bud_oak), **{**AXES, "axis_angle": [0, 55, 160]},
+                            axis_tropism=[0.1, 0.1, eta]))
+        i = np.flatnonzero(t["cat"][1:] == 2) + 1
+        d = t["pos"][i] - t["pos"][t["par"][i]]
+        return (d[:, 1] / np.maximum(np.linalg.norm(d, axis=1), 1e-12)).mean()
+    assert twig_aim(2.0) < twig_aim(0.1) - 0.2                      # strongly drawn twigs point down
+
+
+def test_share_by_demand_caps_sinks_and_passes_on_the_rest():
+    from treegen.core.buds import _share_by_demand
+    from treegen.core.util import depth_levels
+    # root 0 with child node 1; bud 0 on the root, buds 1 and 2 on node 1
+    par = np.array([0, 0])
+    levels = depth_levels(np.array([0, 1]))
+    a_node = np.array([1.0, 1.0])
+    bnode = np.array([0, 1, 1])
+    a_bud = np.array([1.0, 3.0, 1.0])
+    dem = np.array([10.0, 1.0, 10.0])
+    v, vb = _share_by_demand(6.0, par, levels, a_node, bnode, a_bud, dem)
+    assert np.all(vb <= dem + 1e-9)
+    assert vb[1] == pytest.approx(1.0)                              # the full bud is capped ...
+    assert vb.sum() == pytest.approx(6.0)                           # ... and nothing is lost
+    v, vb = _share_by_demand(100.0, par, levels, a_node, bnode, a_bud, dem)
+    assert vb == pytest.approx(dem)                                 # more than all demand: each gets its own
+
+
+def test_upright_trunk_resists_the_crown_sagging_it(bud_oak):
+    def lean(upright):
+        t = _cat_tree(plain(calib11(bud_oak), **AXES, wood_set=1.5, axis_upright_trunk=upright), age=15)
+        trunk = t["cat"] == 0
+        return np.hypot(t["pos"][trunk][:, 0], t["pos"][trunk][:, 2]).max()
+    assert lean(True) < 0.05                                        # the trunk stays plumb
+    assert lean(True) <= lean(False)
+
+
+def test_twig_break_leaves_twigs_less_branched(bud_oak):
+    def twig_laterals(chance):
+        t = _cat_tree(plain(calib11(bud_oak), **AXES, axis_twig_break=chance), age=12)
+        i = np.arange(1, len(t["cat"]))
+        lat = i[~t["main"][i]]
+        return int((t["cat"][t["par"][lat]] == 2).sum()) / max(int((t["cat"] == 2).sum()), 1)
+    assert twig_laterals(0.2) < twig_laterals(1.0)

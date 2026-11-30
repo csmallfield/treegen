@@ -147,6 +147,23 @@ SCHEMA: list[Param] = [
     P("buds", "axis_branch_break", 1.0, lo=0, hi=1,
       doc="With axis categories: the chance (seeded) that a trunk node gets a lateral bud at all, so "
           "not every season's growth adds a limb (stochastic bud fates, AMAP). 1 = every one does"),
+    P("buds", "allocation", "share", "str", choices=("share", "demand"),
+      doc="How resource is shared out: 'share', the paper's Borchert-Honda sharing, where a bud "
+          "gets its weighted share even past the most it can grow (the excess is lost); 'demand', "
+          "the same sharing limited by demand, so a sink that is full (a shoot at its most "
+          "internodes, a stopped twig) leaves its share to the others at its fork"),
+    P("buds", "axis_old_max_shoot", -1, "int", lo=-1, hi=50,
+      doc="With axis categories and axis_branch_years: the most internodes a season an old "
+          "branch's own tip grows, so old limbs extend slowly while their twigs grow on. "
+          "-1 = the twig's axis_max_shoot"),
+    P("buds", "axis_upright_trunk", False, "bool",
+      doc="With axis categories: the trunk does not sag under its crown's weight (wood_set), as "
+          "a stem's reaction wood keeps it upright (posture control, Moulia and Almeras); limbs and "
+          "twigs still bend. Without it a heavy, lopsided crown can bend a young stem to the ground"),
+    P("buds", "axis_twig_break", 1.0, lo=0, hi=1,
+      doc="With axis categories: the chance (seeded) that a twig node gets a lateral bud, so a "
+          "twig grows on as a long, little-branched whip (the long shoots of birch) instead of "
+          "forking every season into a brush. 1 = every one does"),
     P("buds", "apical_control_seedling", 0.0, lo=0, hi=1,
       doc="Juvenile apical control (the age-decaying lambda of Stava et al. 2014): lambda in the "
           "first season, relaxing to the apical_control schedule as exp(-year / seedling_years), so "
@@ -206,6 +223,10 @@ SCHEMA: list[Param] = [
     P("buds", "light_weight", 0.2, lo=0, hi=3, doc="xi: pull of each new internode toward the best light"),
     P("buds", "tropism", 0.1, lo=-3, hi=3,
       doc="eta: pull of each new internode toward its set point (positive) or away from it (negative)"),
+    P("buds", "axis_tropism", [], "list",
+      doc="With axis categories: tropism (eta) for trunk, branch and twig shoots, e.g. "
+          "[0.25, 0.25, 1.5] for twigs that turn at once to their set point and hang (the "
+          "pendulous twigs of birch). [] = tropism for all"),
     P("buds", "axis_lateral_buds", [], "list",
       doc="With axis categories: lateral_buds for trunk, branch and twig shoots (how many of a "
           "season's last nodes carry a lateral bud; 0 = every node), e.g. [1, 3, 3] for a sparse "
