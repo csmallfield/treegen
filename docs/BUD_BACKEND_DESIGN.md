@@ -2778,3 +2778,10 @@ Adopted in species/quercus_buds.toml: `axis_juvenile_years = 6`, `axis_juvenile_
 "life"`. At 200 years the trunk stays clear, and the low limbs that lay along the ground
 in the old oak's 200-year crowns are gone. At 80 years the crown is narrower than
 before, and seed 17 is thin and leans to one side.
+
+The crown was then widened: `branching_angle` 45 to 52 and `tropism` 0.05 to 0.03.
+The faster tree passes the old clear-trunk height sooner, so `axis_juvenile_years` went
+from 6 to 9 to keep the trunk clear (lowest limb 0.137 h). At 80 years the crown is
+0.63 h wide at mid height (was 0.50; photo 0.72), rounder, with limbs drooping at the
+sides; score 1.41 (was 1.77). At 200 years some seeds sprawl, limbs reaching the
+ground. Chosen by the user over the weaker pull alone (0.60 h, 8 years).
