@@ -171,7 +171,7 @@ SCHEMA: list[Param] = [
           "branch's own tip grows, so old limbs extend slowly while their twigs grow on. "
           "-1 = the twig's axis_max_shoot"),
     P("buds", "axis_upright_trunk", False, "bool",
-      doc="With axis categories: the trunk does not sag under its crown's weight (wood_set), as "
+      doc="The trunk (without axis categories, the main stem) does not sag under its crown's weight (wood_set), as "
           "a stem's reaction wood keeps it upright (posture control, Moulia and Almeras); limbs and "
           "twigs still bend. Without it a heavy, lopsided crown can bend a young stem to the ground"),
     P("buds", "axis_reiteration", 0.0, lo=0, hi=1,

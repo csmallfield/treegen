@@ -343,7 +343,8 @@ def _rotate_to(v, target, angle):
     return np.where(ok[:, None], rot, u) * ln
 
 
-def _sag(nodes, params, wood_set, reaction=0.0, ring_gain=None, max_step=0.15, added=False, upright=False):
+def _sag(nodes, params, wood_set, reaction=0.0, ring_gain=None, max_step=0.15, added=False, upright=False,
+         axes=True):
     """One season of growth-time droop on the live wood, then reaction-wood correction.
 
     Each segment bends by wood_set times the elastic bend its bending moment would give
@@ -388,7 +389,8 @@ def _sag(nodes, params, wood_set, reaction=0.0, ring_gain=None, max_step=0.15, a
         theta = wood_set * M * G * lever / (GREEN_OAK_E * inertia) * seg
     theta[0] = 0.0
     if upright:                                   # posture control: the trunk's reaction wood holds it
-        theta = np.where(nodes.cat[:N] == 0, 0.0, theta)            # upright (Moulia and Almeras)
+        trunk = (nodes.cat[:N] == 0) if axes else nodes.stem[:N]    # upright (Moulia and Almeras)
+        theta = np.where(trunk, 0.0, theta)
     theta = np.where(live, np.minimum(theta, max_step), 0.0)
     acc = theta.copy()
     for lvl in levels[1:]:
@@ -750,7 +752,7 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
         if wood_set > 0 or reaction > 0:
             gain = np.zeros(nodes.n)
             gain[: len(carried)] = carried
-            _sag(nodes, params, wood_set, reaction, gain, added=droop_added, upright=upright)
+            _sag(nodes, params, wood_set, reaction, gain, added=droop_added, upright=upright, axes=axes)
         _archive_shed(nodes, buds, archive)
         if progress:
             progress(year / max(seasons, 1), f"year {year}: {nodes.n} nodes, {buds.n} buds")
@@ -759,10 +761,10 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
         if bud_life > 0:                          # lateral buds that never broke go latent
             M = buds.n
             buds.keep(buds.terminal[:M] | (year - buds.birth[:M] <= bud_life))
-        if buds.n == 0:                           # nothing left to grow from: the tree has died
-            break
         if juv_life and buds.n:                   # a juvenile limb whose life is over loses its buds
             buds.keep(nodes.life_end[: nodes.n][buds.node[: buds.n]] > year)
+        if buds.n == 0:                           # nothing left to grow from: the tree has died
+            break
         N, M = nodes.n, buds.n
         pos, par = nodes.pos[:N], nodes.parent[:N]
         bnode = buds.node[:M]
@@ -951,7 +953,7 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
             e1, e2 = _basis(cur_dir)
             side = np.cos(phi_w)[:, None] * e1 + np.sin(phi_w)[:, None] * e2
             turned = normalize(np.cos(ang)[:, None] * cur_dir + np.sin(ang)[:, None] * side)
-            limb = (bcat[go] > 0) if axes else np.ones(len(go), bool)   # the trunk keeps straight
+            limb = (bcat[go] > 0) if axes else ~(nodes.stem[cur] & buds.terminal[:M][go])   # the trunk keeps straight
             cur_dir = np.where(limb[:, None], turned, cur_dir)
         course = cur_dir.copy()                   # where the axis is going, without this season's kink
         if kink > 0:                              # this season's shoot sets off askew; the next one
@@ -964,7 +966,7 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
             e1, e2 = _basis(cur_dir)
             side = np.cos(phi_k)[:, None] * e1 + np.sin(phi_k)[:, None] * e2
             turned = normalize(np.cos(ang)[:, None] * cur_dir + np.sin(ang)[:, None] * side)
-            limb = (bcat[go] > 0) if axes else np.ones(len(go), bool)
+            limb = (bcat[go] > 0) if axes else ~(nodes.stem[cur] & buds.terminal[:M][go])
             cur_dir = np.where(limb[:, None], turned, cur_dir)
         light = vdir[cur]
         lateral_start = ~buds.terminal[:M][go]

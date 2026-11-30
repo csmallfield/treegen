@@ -19,7 +19,8 @@ CALIB11 = {"shadow_sky": "zenith", "shadow_a": 0.0488, "shadow_b": 1.8072, "shad
            "shadow_cell": 0.3485, "shadow_scale": 0.0, "resource_per_light": 2.8844, "apical_control": 0.54,
            "apical_control_old": 0.4801, "shed_threshold": 0.2617, "max_path": 68.0488,
            "respiration": 0.0225, "wood_set": 0.1, "reaction_wood": 0.809, "bud_life": 5,
-           "branching_angle": 40.8055, "light_weight": 0.1404, "tropism": -0.1149}
+           "branching_angle": 40.8055, "light_weight": 0.1404, "tropism": -0.1149,
+           "axis_juvenile_years": 0.0, "axis_juvenile_effect": "vigour"}
 
 
 def calib11(p, **buds):
@@ -76,8 +77,9 @@ def test_pipeline_dispatches_on_growth_model(bud_oak):
 
 def test_shedding_removes_wood_and_keeps_the_tree_valid(bud_oak):
     from treegen.core.growth import SHED
-    off = {**bud_oak, "buds": {**bud_oak["buds"], "shed_threshold": 0.0, "shed_threshold_old": 0.0}}
-    p = {**bud_oak, "buds": {**bud_oak["buds"], "shed_threshold": 0.4, "shed_threshold_old": 0.0}}
+    base = {**bud_oak["buds"], "axis_juvenile_years": 0.0}          # no temporary branches: light only
+    off = {**bud_oak, "buds": {**base, "shed_threshold": 0.0, "shed_threshold_old": 0.0}}
+    p = {**bud_oak, "buds": {**base, "shed_threshold": 0.4, "shed_threshold_old": 0.0}}
     kept, shed = grow_buds(off, Scene(), 3, 25), grow_buds(p, Scene(), 3, 25)
     # (shed wood that lived under KEEP_SHED_YEARS is counted but not kept in the output)
     assert kept.stats["shed_nodes"] == 0 and shed.stats["shed_nodes"] > 0
@@ -524,6 +526,7 @@ def test_axis_reiteration_lets_limbs_bear_limbs(bud_oak):
 
 def test_juvenile_life_without_axes_clears_the_low_stem(bud_oak):
     def low_wood(**kw):
+        kw = {"axis_juvenile_years": 0.0, **kw}
         t = _cat_tree({**bud_oak, "buds": {**bud_oak["buds"], **kw}}, age=15)   # the oak itself:
         # the test oak has no low limbs to clear
         pos, par, main = t["pos"], t["par"], t["main"]
