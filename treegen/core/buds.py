@@ -677,6 +677,8 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
     vig_spread = B["axis_vigour_spread"]
     light_growth = bool(B["axis_light_growth"])
     wander = math.radians(B["shoot_wander"])
+    kink = math.radians(B["shoot_kink"])
+    kink_alt = bool(B["shoot_kink_alternate"])
     angle_rate = math.radians(B["axis_angle_rate"])
     twig_break = float(B["axis_twig_break"])
     by_demand = B["allocation"] == "demand"
@@ -934,6 +936,19 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
             turned = normalize(np.cos(ang)[:, None] * cur_dir + np.sin(ang)[:, None] * side)
             limb = (bcat[go] > 0) if axes else np.ones(len(go), bool)   # the trunk keeps straight
             cur_dir = np.where(limb[:, None], turned, cur_dir)
+        course = cur_dir.copy()                   # where the axis is going, without this season's kink
+        if kink > 0:                              # this season's shoot sets off askew; the next one
+            key = nodes.uid[cur] * 7919 + year    # sets off from the course again (no drift)
+            ang = kink * np.sqrt(-2.0 * np.log(np.clip(hash01(key, seed, 59), 1e-9, 1.0)))   # Rayleigh
+            if kink_alt:                          # alternate sides, in the plane of the axis's azimuth
+                phi_k = nodes.phi[cur] + math.pi * (year % 2)
+            else:
+                phi_k = 2 * math.pi * hash01(key, seed, 61)
+            e1, e2 = _basis(cur_dir)
+            side = np.cos(phi_k)[:, None] * e1 + np.sin(phi_k)[:, None] * e2
+            turned = normalize(np.cos(ang)[:, None] * cur_dir + np.sin(ang)[:, None] * side)
+            limb = (bcat[go] > 0) if axes else np.ones(len(go), bool)
+            cur_dir = np.where(limb[:, None], turned, cur_dir)
         light = vdir[cur]
         lateral_start = ~buds.terminal[:M][go]
         stats["shoots"] += len(go)
@@ -956,6 +971,8 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
                 set_pt = _set_point(cur_dir[act], on_stem, gsa, nodes.phi[p])
             eta_s = eta_cat[cat_s][:, None] if axes else eta
             d = normalize(cur_dir[act] + xi * light[act] + eta_s * set_pt)
+            if kink > 0:                          # the course steers as the shoot does, unkinked
+                course[act] = normalize(course[act] + xi * light[act] + eta_s * set_pt)
             s = nodes.reserve(len(act))
             ids = np.arange(s.start, s.stop)
             uids = np.arange(next_uid, next_uid + len(act))
@@ -998,7 +1015,7 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
                 buds.birth[sb] = year
             cur[act], cur_dir[act] = ids, d
         # the bud that grew now sits at the end of its shoot as that axis's terminal bud
-        buds.node[go], buds.dir[go], buds.terminal[go] = cur, cur_dir, True
+        buds.node[go], buds.dir[go], buds.terminal[go] = cur, (course if kink > 0 else cur_dir), True
 
         end_season(year, carried)
 

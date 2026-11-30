@@ -2401,3 +2401,66 @@ Still open:
 - **The lowest, oldest limbs still hump and hook.**
 - **The upper crown is short-limbed and spire-like.**
 - **The lower limbs leave at 55 degrees** against the photo's 82.
+
+## 46. Birch: angular kinks along the limbs (2026-11-30)
+
+Section 45 misread the feedback. The problem was the large swooping S-curves, not
+small-scale angularity. The photo's limbs follow one broad arch but bend in short,
+angular steps at irregular intervals: some stretches nearly straight, others kinked.
+Section 45 kept the arch and lost the kinks.
+
+### Measuring kinks
+
+`scripts/branch_trace.py` and `scripts/branch_compare.py` now measure the heading
+change between successive 0.01 h chords along each limb (an arch turns only a few
+degrees per chord). Each limb gets a median, a 90th percentile, and the share of
+chords turning more than 15 degrees.
+
+The photo's limbs are 8-connected pixel paths snapped between hand-placed waypoints,
+and pixel stair-steps add turning of their own. So each model limb is traced the
+same way: waypoints every 0.04 h (the photo's spacing) are snapped through the
+model's own render. Smooth model limbs then measure 9 degrees, which is the floor
+for this measure. The photo's limbs measure 12.6.
+
+### Two causes, two changes
+
+- **The skeleton was smoothed after growth.** `refinement.smoothing` (0.6, four
+  Laplacian passes) was written for space colonisation, whose shoots zig-zag between
+  attractors. It rounded off every corner the bud model grew. It is now 0 for the
+  birch.
+- **`buds.shoot_kink` (new).** Each season's shoot sets off askew by a Rayleigh
+  angle, as with `shoot_wander`. The difference is that the next season's shoot sets
+  off from the axis's course, not from the askew shoot, so the kinks do not
+  accumulate into drift.
+  - The course is steered by light and tropism alongside the shoot.
+  - With `shoot_kink_alternate` the kinks go left and right in turn, in the plane of
+    the axis's azimuth. This is a sympodial zigzag, as when each season's shoot
+    grows from the last season's uppermost bud.
+  - Rayleigh sizes and varying shoot lengths make the kinks large in some seasons
+    and slight in others, at irregular spacing.
+  - The trunk is spared.
+  - `shoot_wander` drifts because each season's offset carries on: at 12 degrees
+    that drift made section 44's S-curves.
+
+Adopted for the birch:
+- `shoot_kink` 18, alternating sides
+- `refinement.smoothing` 0
+
+### Results
+
+Five seeds, 90 years, open field:
+
+| measure | photo | section 45 | now |
+|---|---|---|---|
+| limb kink per 0.01 h, median (deg) | 12.6 | 9.2 | 12.8 |
+| limb kink, 90th percentile (deg) | 30.3 | 22.5 | 32.1 |
+| chords turning over 15 deg | 0.40 | 0.26 | 0.41 |
+| limb start / end angle (deg) | 57 / 96 | 55 / 76 | 54 / 77 |
+| drop below the peak (h) | 0.006 | 0.002 | 0.003 |
+| score | 0 | 0.52 | 0.36 |
+
+The share of limbs turning both ways (0.43) rose because the 0.03 h turning measure
+also picks up kinks. The drop below the peak, which marks a swooping S, stays small.
+
+A test checks that kinks raise the turn between successive limb internodes while the
+limbs stay straighter overall than under the same amount of wander.

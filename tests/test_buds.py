@@ -429,3 +429,35 @@ def test_buckling_safety_thickens_a_slender_stem(bud_oak):
     need = (2.0 * (h - 1.3) / (0.792 * (8.0e9 / (750.0 * 9.81)) ** (1 / 3))) ** 1.5   # at breast height
     assert dbh(0.0) < need                                          # foliage alone: too slender
     assert dbh(2.0) >= 0.8 * need                                    # held to the buckling margin
+
+
+def _limb_shape(t):
+    """Mean turn between successive limb internodes (deg) and mean limb chord / path."""
+    pos, par, main, cat = t["pos"], t["par"], t["main"], t["cat"]
+    n = len(cat)
+    axis = np.arange(n)
+    for i in range(1, n):                                  # parents come before children
+        if main[i]:
+            axis[i] = axis[par[i]]
+    v = np.zeros_like(pos)
+    v[1:] = pos[1:] - pos[par[1:]]
+    seg = np.linalg.norm(v, axis=1)
+    turns, ratios = [], []
+    for a in np.unique(axis[cat == 1]):
+        idx = np.flatnonzero(axis == a)
+        if len(idx) < 6:
+            continue
+        u = v[idx] / np.maximum(seg[idx, None], 1e-12)
+        turns.extend(np.degrees(np.arccos(np.clip((u[1:] * u[:-1]).sum(1), -1, 1))))
+        chord = np.linalg.norm(pos[idx[-1]] - pos[par[idx[0]]])
+        ratios.append(chord / seg[idx].sum())
+    return float(np.mean(turns)), float(np.mean(ratios))
+
+
+def test_shoot_kink_bends_limbs_without_drift(bud_oak):
+    base = plain(calib11(bud_oak), **AXES)
+    turn0, _ = _limb_shape(_cat_tree(base, age=15))
+    turn_k, straight_k = _limb_shape(_cat_tree({**base, "buds": {**base["buds"], "shoot_kink": 25.0}}, age=15))
+    _, straight_w = _limb_shape(_cat_tree({**base, "buds": {**base["buds"], "shoot_wander": 25.0}}, age=15))
+    assert turn_k > turn0 + 1.0                  # angular kinks along the limbs
+    assert straight_k > straight_w               # but the limb keeps its course: wander drifts

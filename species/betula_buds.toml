@@ -34,6 +34,8 @@ axis_max_shoot = [5, 5, 2]       # most internodes a season (x shoot_length: 0.6
 axis_angle = [0, 70, 160]        # set point from vertical: trunk up, limbs wide (the way they leave), twigs hanging
 axis_angle_rate = 1.5            # a limb's set point sinks 1.5 deg a season: upper limbs climb, lower lie near level
 shoot_wander = 6.0               # each season's limb shoot sets off a little askew (12 made S-curves)
+shoot_kink = 18.0                # and each season's shoot also sets off askew from the limb's course,
+shoot_kink_alternate = true      # left and right in turn: angular kinks with no drift, as in the photo
 axis_branch_years = 8            # limbs grow fast for 8 seasons, then their tips grow on as twigs:
                                  # upper and lower limbs end up alike, a pill-shaped crown
 axis_twig_years = 15             # a twig's tip stops after 15 and stays a spur
@@ -69,7 +71,7 @@ trunk_flare = { amount = 0.4, height = 0.08 }
 junction_swell = 1.15
 
 [refinement]
-smoothing = 0.6
+smoothing = 0.0             # birch: keep the shoots' kinks (smoothing rounds them off)
 gravity_droop = 0.0         # droop happens during growth (buds.wood_set)
 phototropism = 0.2
 noise = { amplitude = 0.08, frequency = 2.0 }

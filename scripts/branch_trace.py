@@ -403,8 +403,19 @@ def line_measures(path, H, base_row, trunk_x):
         da = np.diff(av)
         up, down = float(-da[da < 0].sum()), float(da[da > 0].sum())
     peak = float(cum[int(np.argmin(ys))] / max(length, 1e-9))
+    # kinks: heading change between successive 0.01 H chords (high frequency: an arch
+    # turns a few degrees a chord); the median, the 90th percentile and the share over 15
+    kinks = np.zeros(0)
+    s1 = np.arange(0, length, 0.01 * H)
+    if len(s1) >= 3:
+        kx, ky = np.interp(s1, cum, xs), np.interp(s1, cum, ys)
+        hd1 = np.arctan2(np.diff(ky), np.diff(kx))
+        kinks = np.degrees(np.abs((np.diff(hd1) + np.pi) % (2 * np.pi) - np.pi))
     # the highest point above the base, and the tip's height against the base
     return {
+        "kink_med": round(float(np.median(kinks)), 1) if len(kinks) else None,
+        "kink_p90": round(float(np.percentile(kinks, 90)), 1) if len(kinks) else None,
+        "kink_share": round(float((kinks > 15).mean()), 3) if len(kinks) else None,
         "turn_up": round(up, 1), "turn_down": round(down, 1), "peak_at": round(peak, 2),
         "drop_after_peak": round(float(ys[-1] - ys.min()) / H, 3),
         "origin_height": round(float(base_row - ys[0]) / H, 3),
@@ -489,6 +500,9 @@ def trace_limbs(im, spec, H, base_row, pale):
         "limb_end_angle_q": _q([r["end_angle"] for r in limbs.values()]),
         "limb_tortuosity_q": _q([r["tortuosity"] for r in limbs.values()]),
         "limb_turn_q": _q([r["turn_per_0.02H"] for r in limbs.values()]),
+        "limb_kink_med_q": _q([r["kink_med"] for r in limbs.values() if r["kink_med"] is not None]),
+        "limb_kink_p90_q": _q([r["kink_p90"] for r in limbs.values() if r["kink_p90"] is not None]),
+        "limb_kink_share_q": _q([r["kink_share"] for r in limbs.values() if r["kink_share"] is not None]),
         "limb_turn_up_q": _q([r["turn_up"] for r in limbs.values()]),
         "limb_turn_down_q": _q([r["turn_down"] for r in limbs.values()]),
         "limb_s_share": round(float(np.mean([min(r["turn_up"], r["turn_down"]) > 25 for r in limbs.values()])), 2),

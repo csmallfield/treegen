@@ -32,7 +32,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
-from branch_trace import _q, _split_angles, line_measures, trace_image  # noqa: E402
+from branch_trace import _q, _split_angles, line_measures, snap_path, trace_image  # noqa: E402
 
 
 def render_photo_like(sk, height_px, width_px, view="side", ss=3):
@@ -67,7 +67,7 @@ def render_photo_like(sk, height_px, width_px, view="side", ss=3):
     return np.asarray(im).astype(float), mpp, height_px + margin, width_px / 2
 
 
-def model_limbs(sk, mpp, base_row, trunk_x, H, min_len=0.05, view="side", min_px=1.5):
+def model_limbs(sk, mpp, base_row, trunk_x, H, min_len=0.05, view="side", min_px=1.5, im=None):
     """The stem as the eye follows it and the live branches leaving it, as pixel lines."""
     from treegen.metrics import stem_path
     path, _, kids = stem_path(sk)
@@ -92,6 +92,18 @@ def model_limbs(sk, mpp, base_row, trunk_x, H, min_len=0.05, view="side", min_px
                 continue
             p = to_px(np.array(line))
             rec = line_measures(p, H, base_row, trunk_x)
+            if rec["length"] >= min_len and im is not None:
+                # kinks as the photo's were measured: waypoints every 0.04 H along the limb
+                # (the photo's hand-placed spacing), snapped through the render as a pixel path
+                cum = np.concatenate([[0.0], np.cumsum(np.hypot(np.diff(p[:, 0]), np.diff(p[:, 1])))])
+                sw = np.unique(np.append(np.arange(0, cum[-1], 0.04 * H), cum[-1]))
+                wp = np.column_stack([np.interp(sw, cum, p[:, 0]), np.interp(sw, cum, p[:, 1])])
+                wp = np.clip(np.round(wp), 0, [im.shape[1] - 1, im.shape[0] - 1]).astype(int)
+                wp = wp[np.r_[True, np.any(np.diff(wp, axis=0) != 0, axis=1)]]
+                if len(wp) >= 2:
+                    snapped = line_measures(snap_path(im, [tuple(x) for x in wp]), H, base_row, trunk_x)
+                    for kk in ("kink_med", "kink_p90", "kink_share"):
+                        rec[kk] = snapped[kk]
             if rec["length"] >= min_len:
                 # width 0.02-0.04 H out, against the stem's width where the limb leaves it
                 cum = np.concatenate([[0.0], np.cumsum(np.hypot(np.diff(p[:, 0]), np.diff(p[:, 1])))])
@@ -110,7 +122,7 @@ def measure_tree(sk, H_px, W_px, out_png=None, label="", n_limbs=None):
         from PIL import Image
         Image.fromarray(im.astype(np.uint8)).save(str(out_png) + "_render.png")
     H = res["height_px"]
-    stem, limbs, path = model_limbs(sk, mpp, base_row, trunk_x, H)
+    stem, limbs, path = model_limbs(sk, mpp, base_row, trunk_x, H, im=im)
     n_all = len(limbs)
     if n_limbs:                                  # the photo's limbs were drawn: the most visible,
         limbs = sorted(limbs, key=lambda l: -l["length"])[:n_limbs]   # so compare the longest
@@ -134,6 +146,9 @@ def measure_tree(sk, H_px, W_px, out_png=None, label="", n_limbs=None):
         "limb_end_angle_q": _q([l["end_angle"] for l in limbs]),
         "limb_tortuosity_q": _q([l["tortuosity"] for l in limbs]),
         "limb_turn_q": _q([l["turn_per_0.02H"] for l in limbs]),
+        "limb_kink_med_q": _q([l["kink_med"] for l in limbs if l["kink_med"] is not None]),
+        "limb_kink_p90_q": _q([l["kink_p90"] for l in limbs if l["kink_p90"] is not None]),
+        "limb_kink_share_q": _q([l["kink_share"] for l in limbs if l["kink_share"] is not None]),
         "limb_turn_up_q": _q([l["turn_up"] for l in limbs]),
         "limb_turn_down_q": _q([l["turn_down"] for l in limbs]),
         "limb_s_share": round(float(np.mean([min(l["turn_up"], l["turn_down"]) > 25 for l in limbs])), 2) if limbs else None,
@@ -169,6 +184,9 @@ MEASURES = [
     ("major limb end angle, median (deg)", lambda r: _get(r, "drawn", "limb_end_angle_q", 1)),
     ("major limb width / trunk width, median", lambda r: _get(r, "drawn", "limb_width_rel_trunk_q", 1)),
     ("major limb tortuosity, median", lambda r: _get(r, "drawn", "limb_tortuosity_q", 1)),
+    ("limb kink per 0.01 h, median (deg)", lambda r: _get(r, "drawn", "limb_kink_med_q", 1)),
+    ("limb kink per 0.01 h, 90th pct (deg)", lambda r: _get(r, "drawn", "limb_kink_p90_q", 1)),
+    ("limb kinks over 15 deg (share)", lambda r: _get(r, "drawn", "limb_kink_share_q", 1)),
     ("major limb turning up, median (deg)", lambda r: _get(r, "drawn", "limb_turn_up_q", 1)),
     ("major limb turning down, median (deg)", lambda r: _get(r, "drawn", "limb_turn_down_q", 1)),
     ("share of limbs turning both ways (S)", lambda r: _get(r, "drawn", "limb_s_share")),
@@ -199,6 +217,9 @@ SCORE = [
     ("major limb length, median (h)", "log", 0.5),
     ("major limb width / trunk width, median", "log", 0.5),
     ("major limb tortuosity, median", "abs", 0.2),
+    ("limb kink per 0.01 h, median (deg)", "abs", 4.0),
+    ("limb kink per 0.01 h, 90th pct (deg)", "abs", 8.0),
+    ("limb kinks over 15 deg (share)", "abs", 0.1),
     ("major limb turning up, median (deg)", "abs", 30.0),
     ("major limb turning down, median (deg)", "abs", 30.0),
     ("share of limbs turning both ways (S)", "abs", 0.3),

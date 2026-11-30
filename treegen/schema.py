@@ -239,6 +239,15 @@ SCHEMA: list[Param] = [
       doc="Each season's shoot sets off askew of the way its axis was going, by a seeded angle of "
           "this typical size (Rayleigh), so limbs bend from year to year instead of running "
           "straight to their set point. With axis categories the trunk is spared. 0 = off"),
+    P("buds", "shoot_kink", 0.0, lo=0, hi=60, unit="deg",
+      doc="Each season's shoot sets off askew by a seeded angle of this typical size (Rayleigh), "
+          "but unlike shoot_wander the next season's shoot sets off from the axis's course, not "
+          "from the askew shoot: an angular kink at each season's start with no drift (a "
+          "sympodial zigzag), large some seasons and slight in others. Trunk spared with axis "
+          "categories. 0 = off"),
+    P("buds", "shoot_kink_alternate", False, "bool",
+      doc="Kinks alternate side season by season (a zigzag in one plane, as when each season's "
+          "shoot grows from the last season's uppermost lateral bud) instead of a random side"),
     P("buds", "lateral_angle", 0.0, lo=0, hi=120, unit="deg",
       doc="Gravitropic set point of side shoots, from vertical; the main stem's is always up. "
           "0 = every shoot is pulled straight up"),
