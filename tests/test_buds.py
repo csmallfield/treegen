@@ -497,3 +497,17 @@ def test_axis_juvenile_span_keeps_low_limbs_short(bud_oak):
     n_s, len_s = low_limbs(axis_juvenile_years=30.0, axis_juvenile_effect="span")
     assert n_s > 0                               # the low limbs are still there
     assert len_s < 0.7 * len0                    # but shorter
+
+
+def test_axis_juvenile_life_sheds_low_limbs_whole(bud_oak):
+    def low_wood(effect):
+        p = plain(calib11(bud_oak), **AXES, axis_branch_years=6, axis_twig_years=6, shed_threshold=0.1,
+                  shed_measure="exposure", axis_juvenile_years=15.0, axis_juvenile_effect=effect)
+        t = _cat_tree(p, age=25)
+        pos, par, cat = t["pos"], t["par"], t["cat"]
+        i = np.arange(1, len(cat))
+        low = i[(cat[i] > 0) & (pos[i, 1] < 0.3 * pos[:, 1].max())]
+        return float(np.linalg.norm(pos[low] - pos[par[low]], axis=1).sum())
+    # span stops only the young limbs' tips, and their twigs grow on into bushes;
+    # life stops the whole limb, which is then shed
+    assert low_wood("life") < 0.5 * low_wood("span")

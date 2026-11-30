@@ -300,7 +300,12 @@ def main():
     a = ap.parse_args()
     photo = json.loads(Path(a.photo).read_text())
     H_px = int(photo["height_px"])
-    W_px = 835
+    W_px = 835                                    # the birch photo's width; a wider photo sets its own
+    try:
+        from PIL import Image
+        W_px = max(W_px, Image.open(photo["image"]).size[0])
+    except (KeyError, OSError):
+        pass
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     variants = ([None] if not a.no_base else []) + a.var

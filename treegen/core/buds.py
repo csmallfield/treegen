@@ -535,7 +535,7 @@ def _below(base, par, levels):
     return mark
 
 
-def _shed(nodes, N, levels, Q, threshold, year, max_ring=np.inf, sites=None, trunk_cat=False):
+def _shed(nodes, N, levels, Q, threshold, year, max_ring=np.inf, sites=None, trunk_cat=False, bare=False):
     """Mark branches whose light per internode is below threshold; returns the shed mask or None.
 
     A branch is a lateral axis with everything it carries. Its size is its internode
@@ -565,6 +565,8 @@ def _shed(nodes, N, levels, Q, threshold, year, max_ring=np.inf, sites=None, tru
     small = nodes.ring[:N] < max_ring
     per = size if sites is None else sites                         # internodes, or leaf sites
     starved = live & np.where(small, Q < threshold * per, Q <= 0.0)
+    if bare:                                                        # wood with no leaves or buds left
+        starved |= live & (Q <= 0.0)                                # at all is starved too
     if trunk_cat:                                                   # axis categories: the trunk is not
         starved &= (nodes.cat[:N] != 0) | (Q <= 0.0)               # a branch; it goes only if it gets no light
     crown = tips > 0.5 * tips[0]                                    # one path from the root
@@ -678,7 +680,8 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
     vig_spread = B["axis_vigour_spread"]
     juvenile = float(B["axis_juvenile_years"])
     juv_floor = float(B["axis_juvenile_floor"])
-    juv_span = B["axis_juvenile_effect"] == "span"
+    juv_span = B["axis_juvenile_effect"] in ("span", "life")
+    juv_life = B["axis_juvenile_effect"] == "life"
     light_growth = bool(B["axis_light_growth"])
     wander = math.radians(B["shoot_wander"])
     kink = math.radians(B["shoot_kink"])
@@ -723,6 +726,7 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
         "axis_birth": (np.float32, (), 0.0),                        # season this node's axis began
         "vigour": (np.float64, (), 1.0),                            # its axis's drawn vigour (axis_vigour_spread)
         "span": (np.float64, (), 1.0),                              # its axis's growing years, x the category's
+        "life_end": (np.float64, (), np.inf),                       # season its limb stops growing altogether
         "moment": (np.float64, (), 0.0),                            # last season's bending moment, N m
     })
     archive: list = []                                              # shed wood, see _archive_shed
@@ -756,6 +760,8 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
             buds.keep(buds.terminal[:M] | (year - buds.birth[:M] <= bud_life))
         if buds.n == 0:                           # nothing left to grow from: the tree has died
             break
+        if juv_life and buds.n:                   # a juvenile limb whose life is over loses its buds
+            buds.keep(nodes.life_end[: nodes.n][buds.node[: buds.n]] > year)
         N, M = nodes.n, buds.n
         pos, par = nodes.pos[:N], nodes.parent[:N]
         bnode = buds.node[:M]
@@ -806,7 +812,7 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
                 np.add.at(sites, bnode, 1.0)
                 for lvl in reversed(levels[1:]):
                     np.add.at(sites, par[lvl], sites[lvl])
-            shed = _shed(nodes, N, levels, Q, shed_thr, year, max_ring, sites, axes)
+            shed = _shed(nodes, N, levels, Q, shed_thr, year, max_ring, sites, axes, bare=juv_life)
             if shed is not None:
                 stats["shed_nodes"] += int(shed.sum())
                 buds.keep(~shed[bnode])
@@ -860,15 +866,18 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
                 age_ax = year - nodes.axis_birth[:N][bnode]          # which draws no resource
                 c_ax = nodes.cat[:N][bnode]
                 done = buds.terminal[:M] & np.where(
-                    c_ax == 2, age_ax >= twig_years,
+                    c_ax == 2, age_ax >= twig_years * nodes.span[:N][bnode],
                     (c_ax == 1) & (branch_years > 0) &
                     (age_ax >= (branch_years + twig_years) * nodes.span[:N][bnode]))
+                w_bud = np.where(done, 0.0, w_bud)
+            if juv_life:                          # a juvenile limb's whole life is over: none of its
+                done = done | (nodes.life_end[:N][bnode] <= year)   # buds grow, and it is shed
                 w_bud = np.where(done, 0.0, w_bud)
         # most internodes each bud can grow this season (its demand)
         cap = cap_cat[bcat] if axes else np.full(M, max_shoot)
         if axes and old_shoot >= 0 and branch_years > 0:     # an old limb's tip extends slowly
             cap = np.where(old_tip, old_shoot, cap)
-        if axes and twig_years > 0:               # a stopped twig tip grows no more
+        if axes and (twig_years > 0 or juv_life):  # a stopped twig tip grows no more
             cap = np.where(done, 0, cap)
         if axes and light_growth:                 # a limb's shoot grows with its tip's light (LIGNUM)
             cap = np.where(bcat > 0, cap * np.clip(qb, 0.0, 1.0), cap)
@@ -997,13 +1006,23 @@ def grow_buds(params: dict, scene: Scene, seed: int, age: float, progress=None, 
                         z = math.sqrt(2.0) * _erfinv(2.0 * u - 1.0)
                         drawn = np.exp(vig_spread * z - 0.5 * vig_spread ** 2)
                     if juvenile > 0:              # a young trunk bears weak limbs (sequential
-                        trunk_age = np.maximum(year - nodes.axis_birth[p], 1.0)   # differentiation)
+                        # differentiation): the trunk's age when the node bearing the bud grew,
+                        # so a bud on the low trunk that breaks late still makes a juvenile limb
+                        born = nodes.birth[p] if juv_life else year     # (span and vigour: the season
+                        trunk_age = np.maximum(born - nodes.axis_birth[p], 1.0)   # the limb starts)
                         ramp = np.where(cat_s == 1, juv_floor + (1.0 - juv_floor) *
                                         np.minimum(trunk_age / juvenile, 1.0), 1.0)
                         if not juv_span:          # weak limbs
                             drawn = drawn * ramp
                     if juv_span:                  # or short-lived ones: fewer growing years
-                        nodes.span[s] = np.where(starts_axis, ramp, nodes.span[p])
+                        # a new twig takes its parent's span: a short-lived limb's twigs are short-lived too
+                        twig_span = nodes.span[p] if juv_life else 1.0
+                        nodes.span[s] = np.where(starts_axis, np.where(cat_s == 2, twig_span, ramp),
+                                                 nodes.span[p])
+                    if juv_life:                  # and its twigs stop with it, after its growing years
+                        end = year + (branch_years + twig_years) * ramp
+                        nodes.life_end[s] = np.where(starts_axis & (cat_s == 1),
+                                                     np.where(ramp < 1.0, end, np.inf), nodes.life_end[p])
                     nodes.vigour[s] = np.where(starts_axis & (cat_s > 0), drawn,
                                                np.where(starts_axis, 1.0, nodes.vigour[p]))
             nodes.pos[s] = nodes.pos[p] + d * length[act, None]

@@ -146,9 +146,11 @@ SCHEMA: list[Param] = [
           "Barthelemy and Caraglio 2007). 0 = every limb starts at full vigour"),
     P("buds", "axis_juvenile_floor", 0.0, lo=0, hi=1,
       doc="The vigour a limb on a newly started trunk has, rising to 1 at axis_juvenile_years"),
-    P("buds", "axis_juvenile_effect", "vigour", "str", choices=("vigour", "span"),
+    P("buds", "axis_juvenile_effect", "vigour", "str", choices=("vigour", "span", "life"),
       doc="How a young trunk's limbs differ: vigour = weaker sinks; span = full vigour but "
-          "fewer growing years (axis_branch_years and axis_twig_years scaled the same way)"),
+          "fewer growing years (axis_branch_years and axis_twig_years scaled the same way, for "
+          "the limb and its twigs); life = as span, and when the limb's years are up none of "
+          "its buds grow, so it carries no leaves and is shed"),
     P("buds", "axis_light_growth", False, "bool",
       doc="With axis categories: a branch or twig shoot's most internodes a season scale with its "
           "tip's light (0-1), as in light-driven shoot growth (LIGNUM), so lit limbs outgrow shaded "

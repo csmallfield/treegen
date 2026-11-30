@@ -2662,3 +2662,84 @@ Still open:
   than bare stubs. The photo's lowest two look dead.
 - **Limb ends are too steep,** and the low limbs leave the trunk too steeply.
 - **Limbs are too thick against the trunk.**
+
+## 51. Oak: limbs drawn on the winter photo, and limb types tried (2026-11-30)
+
+Back to the oak, last tuned in section 31. On five seeds (42, 1, 3, 7, 17) it forks
+near the ground into a broom of upright limbs at 80 years. At 200 years the crown is
+about 1.6 times as wide as tall, with limbs on the ground. Clear goals come first, so
+the winter photo is now measured as the birch's was (section 43).
+
+### The photo
+
+`reference/quercus_robur_winter.jpg` is 387 x 516 px, with a grey sky and trees, a
+fence and snow behind the lower crown. `reference/quercus_robur_winter_clean.png` is
+the tracing copy:
+- **Sky:** divided by its local brightness (a 25 px maximum, smoothed), so it is
+  white.
+- **Background:** blanked below the crown, except the trunk's bark and the oak's own
+  low limbs. The trees behind on the right are blanked too.
+- **Scale:** 2.8 times larger (1083 x 1444), so the tracer's pixel settings, tuned on
+  the birch photo, apply.
+
+`reference/quercus_robur_winter_limbs.json` holds the hand-placed trunk and limbs.
+Only limbs leaving the trunk are drawn, as the model's are measured, so the right
+stem's own limbs are not. The trunk follows the central stem to the top. It is
+snapped to the darkest path like the limbs (new `trunk_snap`): the birch's
+pale-bark tracing does not suit a dark trunk in a dense crown.
+`branch_compare.py` now renders as wide as the photo, not the birch's fixed 835 px.
+
+| goal (photo) | value |
+|---|---|
+| drawn limbs (a lower bound) | 10, from 0.14 h up |
+| limb length, median / upper quartile (h) | 0.31 / 0.48 |
+| lower / upper limbs' start angle (deg from vertical) | 85 / 68 |
+| limb end angle (deg) | 46 |
+| crown width at 0.3 / 0.5 / 0.7 / 0.9 h (h) | 0.49 / 0.72 / 0.66 / 0.21 |
+| trunk width at 0.5 / 0.7 h, of the base | 0.58 / 0.49 |
+
+Caveats:
+- **Limb width and kinks are not reliable here.** At 2.8 times enlargement the snapped
+  paths step in large pixels, and the limbs are 2 to 6 px wide in the original.
+- **The right lower crown is partly blanked** with the trees behind it.
+- **The fine-twig measures** suffer from the photo's resolution.
+
+### Limb types on the oak (trial, not adopted)
+
+The birch's axis categories with the oak's own settings gave a bare pole: every limb
+was shed. Internode shedding judges limbs on light per internode. The birch moved to
+exposure shedding with axis categories (section 38), and so does this trial.
+
+The limbs a young trunk grows were still a problem. Under "span" (section 50) their
+tips stopped, but their twigs went on budding new twigs. In the open field they grew
+into a skirt of up to 31,000 shoots on three seeds of five. A third
+`axis_juvenile_effect`, "life", fixes it:
+- **The whole limb stops:** when a young-trunk limb's growing years are up, its
+  twigs stop with it and lose their buds.
+- **It is then shed:** with this mode, wood with no leaves or buds left is shed.
+- **Dating:** the limb's youth is dated by the season the trunk node bearing it grew,
+  so a low bud that breaks late still makes a short-lived limb.
+
+These rules apply only under "life". The birch's "span" setting is unchanged, and
+gives the same five trees as before (score 0.468).
+
+The closest trial, at 80 years, uses these settings:
+- `axis_sink` [1, 0.8, 0.2], `axis_angle` [0, 60, 80], `axis_max_shoot` [4, 4, 2]
+- `axis_branch_years` 80, `axis_twig_years` 10, `axis_branch_break` 0.4
+- `axis_upright_trunk`, exposure shedding
+- `axis_juvenile_effect` "life", `axis_juvenile_years` 20
+
+| 80 years, five seeds | photo | oak now | limb-type trial |
+|---|---|---|---|
+| major limbs | 10 | 15 | 22 |
+| lowest major limb (h) | 0.14 | 0.04 | 0.26 |
+| longest limb below 0.15 h (h) | 0.19 | 0.86 | 0 |
+| limb start angle, lower / upper (deg) | 85 / 68 | 27 / 28 | 28 / 29 |
+| limb end angle (deg) | 46 | 24 | 13 |
+| crown width at 0.3 / 0.5 / 0.7 / 0.9 h (h) | 0.49 / 0.72 / 0.66 / 0.21 | 0.55 / 0.60 / 0.56 / 0.17 | 0.14 / 0.30 / 0.47 / 0.48 |
+| height (m) / DBH (m) | - | 20.3 / 0.60 | 22.5 / 0.57 |
+| score | 0 | 1.52 | 2.24 |
+
+The trial gives every seed a clear trunk and its own limbs, but the crown is a narrow
+V. Its limbs leave the trunk at about 28 degrees against the photo's 68 to 85, and
+end nearly vertical. That is the next goal: limbs that leave wide and spread.

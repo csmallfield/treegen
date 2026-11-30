@@ -449,6 +449,12 @@ def trace_limbs(im, spec, H, base_row, pale):
     wp = wp[np.argsort(-wp[:, 1])]
     ys_t = np.arange(int(wp[0, 1]), int(wp[-1, 1]) - 1, -1)
     guide = np.interp(-ys_t, -wp[:, 1], wp[:, 0])
+    snapped = bool(spec.get("trunk_snap"))
+    if snapped:                                   # a dark trunk in a dense crown (the oak): the darkest
+        sp = snap_path(im, wp.astype(int).tolist())   # path, as for the limbs, row by row
+        rows_sp, inv = np.unique(sp[:, 1].astype(int), return_inverse=True)
+        x_sp = np.bincount(inv, sp[:, 0]) / np.bincount(inv)
+        guide = np.interp(-ys_t, -rows_sp[::-1].astype(float), x_sp[::-1])
     runs = []
     for y, g in zip(ys_t, guide):
         row = pale[y]
@@ -468,7 +474,7 @@ def trace_limbs(im, spec, H, base_row, pale):
     runs = np.array(runs, float)
     med = np.median(runs[runs[:, 1] > 0, 1][: max(1, int(0.05 * H))])
     ok = (runs[:, 1] > 0) & (runs[:, 1] <= 1.6 * med)
-    cx = np.where(ok, runs[:, 0], guide)
+    cx = guide if snapped else np.where(ok, runs[:, 0], guide)
     cx = ndi.median_filter(cx, size=max(5, int(0.02 * H) | 1), mode="nearest")
     trunk = np.column_stack([cx, ys_t])
     widths = np.column_stack([base_row - ys_t[runs[:, 1] > 0], runs[runs[:, 1] > 0, 1]])
