@@ -32,6 +32,10 @@ section wins.
   the simulation first; a new knob is the last resort. The user raised this explicitly
   ("we are deviating from sims by hacking different settings").
 - Get the **oak really right before any other species**. Birch and pine wait.
+  *Status 2026-11-30: the bud-model oak (`quercus_buds.toml`) and birch
+  (`betula_buds.toml`) are accepted by the user; see BUD_BACKEND_DESIGN.md sections 33-52.
+  Scots pine (`pinus.toml`, an untuned colonization first pass) is next. The birch's
+  reference photo is kept out of the repository in `reference_local/` at the user's request.*
 - The user judges by eye from renders. Show trees next to the reference images and
   explain what changed in plain terms.
 

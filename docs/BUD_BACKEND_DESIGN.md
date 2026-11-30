@@ -2789,3 +2789,18 @@ ground. Chosen by the user over the weaker pull alone (0.60 h, 8 years).
 The user found 52 degrees a bit wide, so `branching_angle` is now 48. At 80 years the
 crown is 0.55 h wide at mid height (52: 0.63) and the lowest limb is at 0.151 h; score
 1.45. At 200 years one seed (3) still sprawls to the ground.
+
+Later trials, none adopted (the user judged the oak done as it stands, 2026-11-30):
+- `lateral_angle` 60 (side shoots pulled toward 60 degrees from vertical instead of
+  straight up): wider and more spread, but the user saw no improvement.
+- `apical_control` 0.58 with `wood_set` 0.3 or 0.4: base opens, crown 0.72 to 0.81 h;
+  at 0.60 the tall thin leader sags to the ground in some seeds.
+- `axis_upright_trunk` and `shoot_kink` now work without axis categories (on the main
+  stem). Upright trunk, 15 degree alternating kinks, and less reaction wood (0.15) with
+  `wood_set` 0.3 so old low limbs keep sagging: more angular limbs, low limbs a little
+  more sideways, score 1.37. The trunk still wanders, since the visible trunk is often
+  a side stem that outgrew the leader, which the upright rule does not hold.
+- `refinement.phototropism` has no effect on bud trees.
+
+The adopted oak: the settings above with `branching_angle` 48, `tropism` 0.03,
+`axis_juvenile_years` 9 (`life`).
